@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- CI installs the Rust toolchain from `rust-toolchain.toml` instead of a
+  separately pinned action, and Dependabot now opens a PR when a new Rust
+  stable ships. Dependabot no longer proposes bumps to the
+  canton-event-graph-syncer crates, which follow its release tags.
+
 ## [0.1.0] - 2026-11-23
 
 The first release of daml-rust-codegen as a standalone crate. It generates Rust
