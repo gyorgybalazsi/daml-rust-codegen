@@ -51,7 +51,7 @@ fn create_and_exercise_commands() {
 
     let cid: ContractId<DummyHolding> = ContractId::new("00abc");
     let archive = generated_check::splice_dummy_holding::ghc_stdlib_da_internal_template::da::internal::template::Archive {};
-    let cmd = cid.exercise(&DummyHolding::CHOICE_Archive, &archive);
+    let cmd = cid.exercise_command(&DummyHolding::CHOICE_Archive, &archive);
     assert_eq!(cmd.choice, "Archive");
     assert_eq!(cmd.contract_id, "00abc");
     assert!(DummyHolding::CHOICE_Archive.consuming);
@@ -68,7 +68,7 @@ fn interface_conversions_and_choices() {
 
     // Interface choices are exercised against the interface ID.
     let archive = generated_check::splice_dummy_holding::ghc_stdlib_da_internal_template::da::internal::template::Archive {};
-    let cmd = holding_cid.exercise(&Holding::CHOICE_Archive, &archive);
+    let cmd = holding_cid.exercise_command(&Holding::CHOICE_Archive, &archive);
     assert_eq!(cmd.template_id, Some(Holding::TYPE_ID.identifier()));
 
     let filter = Holding::cumulative_filter(true, false);

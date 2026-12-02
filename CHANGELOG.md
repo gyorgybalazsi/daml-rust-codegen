@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Submitting commands with typed results. `Template::create`,
+  `Template::create_and_exercise` and `ContractId::exercise` return an
+  `Update<R>` whose `result(&tx)` decodes the new contract ID or the choice's
+  result as `R`, by matching the command to its root event (checked by
+  template, contract ID and choice, so a wrong transaction is an error, not a
+  wrong value). Before, the result type was only a phantom on `Choice`, and
+  callers searched the events by choice name, which picks the wrong event
+  when a transaction exercises the same choice twice.
+- `Submission`, a builder for the Ledger API's `Commands` (random command ID,
+  `act_as`, `read_as`, disclosed contracts, synchronizer, package preference,
+  deduplication) that hands back a `Pending<R>` per update, and builds the
+  `SubmitAndWaitForTransactionRequest` with a transaction format under which
+  every result is visible.
+- `Template::created_in`, `Template::archived_in` and `Interface::created_in`
+  read a transaction's contracts; `created_events`, `archived_contracts` and
+  `root_events` are the untyped versions.
+- `disclosed_contract(&CreatedEvent)` builds a `DisclosedContract`, failing
+  with `DecodeError::MissingCreatedEventBlob` when the filter didn't ask for
+  blobs.
+- The `client` feature: `LedgerClient` connects (TLS for `https`), sends a
+  bearer token, submits a `Submission`, reads active contracts, uploads DARs
+  and allocates parties.
 - `Template::try_from_created_event` and `Interface::try_from_created_event`
   return a `DecodeError` that says why an event didn't decode (another
   template, no create arguments, missing or failed interface view, or a
@@ -57,6 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   be expressed (such as anonymous structs) are skipped.
 
 ### Changed
+- `ContractId::exercise` and `Template::create_and_exercise` return an
+  `Update<R>` instead of the bare command; the bare commands are
+  `exercise_command` and `create_and_exercise_command`.
 - Generated code names only `daml-codegen-runtime`: paths are
   `::daml_codegen_runtime::ledger_api`, `::daml_codegen_runtime::daml_type_rep`
   and `::daml_codegen_runtime::serde` (with `#[serde(crate = ...)]`), and the

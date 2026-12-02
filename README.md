@@ -58,16 +58,17 @@ Like the official Java and TypeScript codegens, the generated code is an API
 for the ledger, not only data types:
 
 - **Templates** implement `daml_codegen_runtime::Template`: `TYPE_ID`
-  (package ID, package name, version, module, entity), `create_command()`,
-  `create_and_exercise(...)`, `cumulative_filter(...)` and
+  (package ID, package name, version, module, entity), `create()`,
+  `create_and_exercise(...)`, `cumulative_filter(...)`,
   `from_created_event(...)`, which decodes a `Contract { id, data }` and
-  matches upgraded versions of the package by package name.
+  matches upgraded versions of the package by package name, and
+  `created_in(&tx)` / `archived_in(&tx)` for a transaction's contracts.
 - **Choices** are constants on the template or interface type, named after
   the Daml choice and typed by argument and result:
   `Iou::CHOICE_Transfer: Choice<Iou, Transfer, ContractId<Iou>>`.
 - **Contract IDs** are typed: Daml's `ContractId Iou` becomes
-  `ContractId<Iou>`, and `cid.exercise(&Iou::CHOICE_Transfer, &arg)` builds the
-  `ExerciseCommand`.
+  `ContractId<Iou>`, and `cid.exercise(&Iou::CHOICE_Transfer, &arg)` builds an
+  `Update<ContractId<Iou>>` (see below).
 - **Interfaces** become uninhabited types (`pub enum Holding {}`) that
   implement `daml_codegen_runtime::Interface`, with the interface ID, the view
   type, choice constants, `cumulative_filter(include_view, include_blob)` and
@@ -79,14 +80,54 @@ for the ledger, not only data types:
 ```rust
 use daml_codegen_runtime::{ContractId, Interface, Template};
 
-let create = holding.create_command();
 let holding_cid: ContractId<Holding> = cid.to_interface::<Holding>();
-let cmd = holding_cid.exercise(&Holding::CHOICE_Archive, &Archive {});
+let archive = holding_cid.exercise(&Holding::CHOICE_Archive, &Archive {});
 // try_from_created_event returns a DecodeError saying why instead of None.
 if let Some(c) = Holding::from_created_event(&event) {
     println!("{} holds {}", c.view.owner, c.view.amount);
 }
 ```
+
+## Submitting commands
+
+`create()`, `create_and_exercise(...)` and `exercise(...)` return an
+`Update<R>`: the `Command`, plus what it leaves in the transaction, so its
+result decodes as `R` (the new `ContractId<T>` for a create, the choice's
+result type for an exercise). A `Submission` collects updates into the Ledger
+API's `Commands` (with a fresh command ID, parties, disclosed contracts,
+synchronizer, package preference and deduplication) and returns a `Pending<R>`
+for each, which finds its result by the update's position among the
+transaction's root events.
+
+```rust
+use daml_codegen_runtime::{Submission, Template, disclosed_contract};
+
+let mut submission = Submission::new("my-app")
+    .act_as(&alice)
+    .disclose(disclosed_contract(&factory_event)?); // needs the created-event blob
+let new_iou = submission.add(iou.create());
+let transfer = submission.add(old_cid.exercise(&Iou::CHOICE_Transfer, &arg));
+
+// With the `client` feature, or send `submission.request()` with your own
+// CommandServiceClient.
+let tx = client.submit(&submission).await?;
+let iou_cid: ContractId<Iou> = new_iou.result(&tx)?;
+let transferred: ContractId<Iou> = transfer.result(&tx)?;
+```
+
+`submission.request()` asks for the transaction in the ledger-effects shape
+with every event of the submitting and reading parties, which is what result
+decoding needs: each command's root event is visible to a submitter. Add
+`.filter(Holding::cumulative_filter(true, false))` to get interface views
+too. The bare commands are still there (`create_command()`,
+`exercise_command(...)`, `create_and_exercise_command(...)`), and an
+`Update` converts into a `Command`, e.g. for interactive submission.
+
+The `client` feature adds `LedgerClient`, a thin wrapper over the
+`ledger-api` crate's tonic clients: `connect(url)` (TLS for `https://`),
+`with_token(jwt)` for participants that require authentication, `submit`,
+`submit_update`, `active_contracts`, `upload_dar` and `allocate_party`.
+`request(msg)` adds the token to a request for any other service.
 
 Interface methods are not exposed; like the official codegens, the
 generated code only covers what the Ledger API can see.
