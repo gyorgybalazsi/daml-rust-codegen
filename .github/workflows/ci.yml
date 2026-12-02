@@ -40,10 +40,14 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Build
-        run: cargo build -p daml-rust-codegen -p daml-codegen-runtime --all-targets --locked
+        run: cargo build -p daml-rust-codegen -p daml-codegen-runtime --all-targets --features daml-codegen-runtime/client --locked
 
       - name: Clippy
-        run: cargo clippy -p daml-rust-codegen -p daml-codegen-runtime --all-targets --locked -- -D warnings
+        run: cargo clippy -p daml-rust-codegen -p daml-codegen-runtime --all-targets --features daml-codegen-runtime/client --locked -- -D warnings
+
+      # The runtime's own tests, including the client feature's.
+      - name: Runtime tests
+        run: cargo test -p daml-codegen-runtime --features client --locked
 
       # The example DARs in _daml/ are built with the Daml SDK's dpm. The
       # Splice DARs in tests/fixtures/ are checked in and need no SDK.

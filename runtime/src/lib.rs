@@ -17,16 +17,27 @@
 
 use daml_type_rep::built_in_types::DamlValue;
 use daml_type_rep::lapi_access::{LapiAccess, ToCreateArguments};
+use ledger_api::v2::command::Command as Cmd;
 use ledger_api::v2::value::Sum;
 use ledger_api::v2::{
     CreateAndExerciseCommand, CreateCommand, CreatedEvent, CumulativeFilter, ExerciseCommand,
-    Identifier, InterfaceFilter, InterfaceView, TemplateFilter, Value,
+    Identifier, InterfaceFilter, InterfaceView, TemplateFilter, Transaction, Value,
     cumulative_filter::IdentifierFilter,
 };
 use std::cmp::Ordering;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
+
+mod submit;
+use submit::Expect;
+pub use submit::{
+    Pending, ResultError, Submission, Update, archived_contracts, created_events,
+    disclosed_contract, root_events,
+};
+
+#[cfg(feature = "client")]
+pub mod client;
 
 /// Re-exported so generated code and its users name the same crates.
 pub use daml_type_rep;
@@ -111,9 +122,28 @@ impl<T: ?Sized> ContractId<T> {
         ContractId::new(self.contract_id)
     }
 
-    /// Builds an exercise command for one of `T`'s choices (a template's own
-    /// choice, or an interface choice on an interface contract ID).
-    pub fn exercise<A: LapiAccess, R>(&self, choice: &Choice<T, A, R>, arg: &A) -> ExerciseCommand
+    /// An update that exercises one of `T`'s choices (a template's own
+    /// choice, or an interface choice on an interface contract ID). Its
+    /// [`Update::result`] decodes the choice's result as `R`.
+    pub fn exercise<A: LapiAccess, R>(&self, choice: &Choice<T, A, R>, arg: &A) -> Update<R>
+    where
+        T: HasTypeId,
+    {
+        Update::new(
+            Cmd::Exercise(self.exercise_command(choice, arg)),
+            Expect::Exercise {
+                contract_id: self.contract_id.clone(),
+                choice: choice.name,
+            },
+        )
+    }
+
+    /// The bare exercise command, for callers that build `Command`s by hand.
+    pub fn exercise_command<A: LapiAccess, R>(
+        &self,
+        choice: &Choice<T, A, R>,
+        arg: &A,
+    ) -> ExerciseCommand
     where
         T: HasTypeId,
     {
@@ -248,7 +278,18 @@ pub struct InterfaceContract<I: Interface> {
 
 /// Implemented by generated template types.
 pub trait Template: HasTypeId + LapiAccess + ToCreateArguments + Sized {
-    /// A command that creates this contract.
+    /// An update that creates this contract. Its [`Update::result`] is the
+    /// new contract's ID.
+    fn create(&self) -> Update<ContractId<Self>> {
+        Update::new(
+            Cmd::Create(self.create_command()),
+            Expect::Create {
+                type_id: Self::TYPE_ID,
+            },
+        )
+    }
+
+    /// The bare create command, for callers that build `Command`s by hand.
     fn create_command(&self) -> CreateCommand {
         CreateCommand {
             template_id: Some(Self::TYPE_ID.identifier()),
@@ -256,8 +297,24 @@ pub trait Template: HasTypeId + LapiAccess + ToCreateArguments + Sized {
         }
     }
 
-    /// A command that creates this contract and exercises one of its choices.
+    /// An update that creates this contract and exercises one of its choices.
+    /// Its [`Update::result`] is the choice's result.
     fn create_and_exercise<A: LapiAccess, R>(
+        &self,
+        choice: &Choice<Self, A, R>,
+        arg: &A,
+    ) -> Update<R> {
+        Update::new(
+            Cmd::CreateAndExercise(self.create_and_exercise_command(choice, arg)),
+            Expect::CreateAndExercise {
+                type_id: Self::TYPE_ID,
+                choice: choice.name,
+            },
+        )
+    }
+
+    /// The bare create-and-exercise command.
+    fn create_and_exercise_command<A: LapiAccess, R>(
         &self,
         choice: &Choice<Self, A, R>,
         arg: &A,
@@ -268,6 +325,26 @@ pub trait Template: HasTypeId + LapiAccess + ToCreateArguments + Sized {
             choice: choice.name.to_string(),
             choice_argument: Some(arg.to_lapi_value()),
         }
+    }
+
+    /// The contracts of this template that `tx` created, in event order.
+    /// Created events of other templates are skipped; one of this template
+    /// that doesn't decode is skipped too (use
+    /// [`Template::try_from_created_event`] on [`created_events`] to see why).
+    fn created_in(tx: &Transaction) -> Vec<Contract<Self>> {
+        created_events(tx)
+            .filter_map(Self::from_created_event)
+            .collect()
+    }
+
+    /// The IDs of contracts of this template that `tx` archived: archived
+    /// events (the ACS-delta shape) and consuming exercises (the
+    /// ledger-effects shape).
+    fn archived_in(tx: &Transaction) -> Vec<ContractId<Self>> {
+        archived_contracts(tx)
+            .filter(|(id, package_name, _)| Self::TYPE_ID.matches(id, Some(package_name)))
+            .map(|(_, _, cid)| ContractId::new(cid))
+            .collect()
     }
 
     /// A filter that selects contracts of this template.
@@ -326,6 +403,9 @@ pub enum DecodeError {
     /// The event has no create arguments, e.g. because the subscription only
     /// had an interface filter.
     MissingCreateArguments,
+    /// The event has no created-event blob, so it can't be disclosed: the
+    /// subscription's filter didn't set `include_created_event_blob`.
+    MissingCreatedEventBlob,
     /// The event has no view for this interface: the subscription had no
     /// interface filter with views for it, or the contract doesn't implement it.
     MissingView,
@@ -360,6 +440,9 @@ impl fmt::Display for DecodeError {
                 id.package_id, id.module_name, id.entity_name
             ),
             DecodeError::MissingCreateArguments => f.write_str("the event has no create arguments"),
+            DecodeError::MissingCreatedEventBlob => {
+                f.write_str("the event has no created-event blob to disclose")
+            }
             DecodeError::MissingView => f.write_str("the event has no view for this interface"),
             DecodeError::AmbiguousView { package_ids } => write!(
                 f,
@@ -422,6 +505,17 @@ pub trait Interface: HasTypeId {
         Self: Sized,
     {
         Self::try_from_created_event(event).ok()
+    }
+
+    /// The contracts implementing this interface that `tx` created, seen
+    /// through their views. Needs an interface filter that includes views.
+    fn created_in(tx: &Transaction) -> Vec<InterfaceContract<Self>>
+    where
+        Self: Sized,
+    {
+        created_events(tx)
+            .filter_map(Self::from_created_event)
+            .collect()
     }
 
     /// Like [`Interface::from_created_event`], but says why decoding failed.

@@ -10,3 +10,14 @@ repository = "https://github.com/gyorgybalazsi/daml-rust-codegen"
 ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
 daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
 serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["v4"] }
+prost-types = "0.14"
+tonic = { version = "0.14", features = ["transport", "tls-native-roots", "tls-aws-lc"], optional = true }
+
+[features]
+# A small Ledger API client (LedgerClient): submit, active contracts, DAR
+# upload and party allocation, with an optional access token.
+client = ["dep:tonic"]
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
