@@ -73,10 +73,18 @@ jobs:
       - name: Start Daml sandbox
         working-directory: _daml/daml-e2e/main
         run: |
-          nohup dpm sandbox > "$RUNNER_TEMP/sandbox.log" 2>&1 &
+          # Canton refuses to start when CI is set unless a protocol
+          # version is pinned; the sandbox picks its own outside CI.
+          nohup env -u CI dpm sandbox > "$RUNNER_TEMP/sandbox.log" 2>&1 &
+          pid=$!
           for _ in $(seq 1 180); do
             if grep -q "Canton sandbox is ready" "$RUNNER_TEMP/sandbox.log"; then
               exit 0
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then
+              echo "::error::the sandbox exited"
+              cat "$RUNNER_TEMP/sandbox.log"
+              exit 1
             fi
             sleep 1
           done
