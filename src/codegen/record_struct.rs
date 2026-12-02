@@ -1098,6 +1098,18 @@ mod tests {
         );
     }
 
+    /// The DAR the end-to-end test (e2e/) runs against a live ledger: an
+    /// interface package and a template package that implements it.
+    #[test]
+    fn test_generate_from_e2e_dar() {
+        let code = generate(
+            &["_daml/daml-e2e/main/.daml/dist/daml-e2e-1.0.0.dar"],
+            "e2e_structs.rs",
+        );
+        assert!(code.contains("pub mod daml_e2e_interfaces"));
+        assert!(code.contains("impl ::daml_codegen_runtime::Interface for Asset"));
+    }
+
     // The Splice token-standard DARs are checked in (tests/fixtures/splice),
     // so these run without the Daml SDK. They cover interfaces, records
     // inside containers, data-carrying variants, stdlib types (RelTime) and

@@ -57,6 +57,7 @@ jobs:
         run: |
           (cd _daml/daml-ticketoffer && dpm build --all)
           (cd _daml/daml-nested-test && dpm build --all)
+          (cd _daml/daml-e2e && dpm build --all)
 
       # The tests regenerate generated/*.rs from the DARs.
       - name: Test
@@ -67,8 +68,37 @@ jobs:
       - name: Generated code compiles
         run: cargo test -p generated-check --locked
 
+      # Starts the Canton sandbox now, so it boots while nothing else needs
+      # the CPU much; the end-to-end test waits for it to be ready.
+      - name: Start Daml sandbox
+        working-directory: _daml/daml-e2e/main
+        run: |
+          nohup dpm sandbox > "$RUNNER_TEMP/sandbox.log" 2>&1 &
+          for _ in $(seq 1 180); do
+            if grep -q "Canton sandbox is ready" "$RUNNER_TEMP/sandbox.log"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::the sandbox did not start in 3 minutes"
+          cat "$RUNNER_TEMP/sandbox.log"
+          exit 1
+
+      # Creates contracts, exercises template and interface choices and
+      # decodes events with the code generated from _daml/daml-e2e.
+      - name: End-to-end test against the sandbox
+        env:
+          DAML_LEDGER_URL: http://localhost:6865
+        run: cargo test -p e2e --locked -- --nocapture
+
+      - name: Sandbox log
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/sandbox.log" || true
+
+      # `git add -N` makes newly generated files show up in the diff too.
       - name: Generated code is up to date
         run: |
+          git add -N generated/
           if ! git diff --exit-code -- generated/; then
             echo "::error::generated/ is out of date; run 'just test' and commit the result"
             exit 1

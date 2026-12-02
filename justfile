@@ -11,6 +11,7 @@ codegen output +dars:
 build-dars:
     cd _daml/daml-ticketoffer && dpm build --all
     cd _daml/daml-nested-test && dpm build --all
+    cd _daml/daml-e2e && dpm build --all
 
 # Build the example DARs, run the tests (they regenerate generated/*.rs),
 # then check that the generated code compiles

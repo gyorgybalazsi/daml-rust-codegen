@@ -1,0 +1,9 @@
+sdk-version: 3.7.1
+name: daml-e2e
+source: daml
+version: 1.0.0
+dependencies:
+  - daml-prim
+  - daml-stdlib
+data-dependencies:
+  - ../interfaces/.daml/dist/daml-e2e-interfaces-1.0.0.dar

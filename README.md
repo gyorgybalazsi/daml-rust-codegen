@@ -90,8 +90,8 @@ generated code only covers what the Ledger API can see.
 
 ## Example output
 
-`generated/` holds the output for the two example Daml projects in `_daml/`
-(`daml-ticketoffer` and `daml-nested-test`) and for two Splice token-standard
+`generated/` holds the output for the example Daml projects in `_daml/`
+(`daml-ticketoffer`, `daml-nested-test` and `daml-e2e`) and for two Splice token-standard
 DARs in `tests/fixtures/splice/`, which use interfaces. The tests regenerate
 these files, so a diff there after `just test` shows how a change affects the
 output. The `generated-check` crate compiles all of them; CI fails if the
@@ -106,6 +106,19 @@ just test          # builds the DARs with dpm, runs cargo test, compiles generat
 ```
 
 The Splice tests need no SDK: `cargo test splice`.
+
+The `e2e` crate runs the code generated from `_daml/daml-e2e` against a live
+ledger: it creates contracts, exercises template and interface choices, and
+decodes created events, interface views and choice results. It does nothing
+unless `DAML_LEDGER_URL` is set:
+
+```
+just build-dars
+dpm sandbox &      # Ledger API on localhost:6865; wait for "Canton sandbox is ready"
+DAML_LEDGER_URL=http://localhost:6865 cargo test -p e2e
+```
+
+CI runs it against `dpm sandbox` on every push.
 
 ## License
 
