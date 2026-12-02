@@ -459,7 +459,6 @@ dependencies = [
  "proc-macro2",
  "prost",
  "prost-build",
- "prost-types",
  "quote",
  "syn 3.0.10",
  "tracing",

@@ -57,6 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   be expressed (such as anonymous structs) are skipped.
 
 ### Changed
+- `build.rs` no longer downloads the Daml-LF protos. On every clean build it
+  used to run `curl` and overwrite the checked-in protos in the source tree,
+  because the version marker it compared against lived in `OUT_DIR`. It now
+  compiles the checked-in protos only, so offline, vendored and
+  `cargo install` builds work; it warns when `daml-sdk-version` differs from
+  the protos' version in `resources/protobuf/daml-lf-version`.
+  `just update-protos` (Nushell) fetches new ones.
 - The generator now writes the `LapiAccess`, `ToCreateArguments` and
   `DamlValue` impls itself instead of using the `derive-lapi-access` macros, so
   the generated code no longer depends on that crate. The impls use the Daml
