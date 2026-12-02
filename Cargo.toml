@@ -12,8 +12,8 @@ prost = { version = "0.14.6", features = ["derive", "no-recursion-limit"] }
 zip = "9.6.0"
 anyhow = "1.0.98"
 # Shared Ledger API bindings and Daml type representations from the toolbox.
-ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", rev = "f5c4fc6a31f5305ec9e1be5af0a48e4c6fc0b61d" }
-daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", rev = "f5c4fc6a31f5305ec9e1be5af0a48e4c6fc0b61d" }
+ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
+daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
 proc-macro2 = "1.0.101"
 quote = "1.0.40"
 syn = "3.0.10"
