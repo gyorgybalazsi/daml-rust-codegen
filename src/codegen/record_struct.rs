@@ -7,14 +7,17 @@ use crate::daml_custom_data_type_reps::template::{
 use crate::lf_protobuf::com::daml::daml_lf_2::{Package, def_data_type::DataCons};
 use crate::resolve_type::{
     ResolvedType, TypeResolutionContext, package_imports, package_name_from_package,
-    sanitize_ident, sanitize_ident_str, to_snake_case,
+    package_version_from_package, sanitize_ident, sanitize_ident_str, to_snake_case,
+    version_sort_key,
 };
 use anyhow::{Context, Result};
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::io::Write;
+use tracing::warn;
 
 // --- ModuleTree ---
 
@@ -181,7 +184,7 @@ fn decode_expr(t: &ResolvedType, current_module: &[String], value: TokenStream) 
     let decoded =
         quote!(<#ty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(#value)?);
     if t.boxed {
-        quote!(Box::new(#decoded))
+        quote!(::std::boxed::Box::new(#decoded))
     } else {
         decoded
     }
@@ -223,7 +226,7 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
         encode_fields.push(quote! {
             ::ledger_api::v2::RecordField {
                 label: #original_name.to_string(),
-                value: Some(#encoded),
+                value: ::core::option::Option::Some(#encoded),
             }
         });
 
@@ -242,8 +245,8 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
             // older package version (before the field was added) still decode.
             quote! {
                 #field_ident: match #find {
-                    Some(v) => #decoded,
-                    None => DamlOptional::new(None),
+                    ::core::option::Option::Some(v) => #decoded,
+                    ::core::option::Option::None => ::daml_type_rep::built_in_types::DamlOptional::new(::core::option::Option::None),
                 }
             }
         } else {
@@ -267,8 +270,8 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
             impl #impl_generics ::daml_type_rep::lapi_access::ToCreateArguments for #struct_name #ty_generics {
                 fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
                     ::ledger_api::v2::Record {
-                        record_id: None,
-                        fields: vec![#(#encode_fields,)*],
+                        record_id: ::core::option::Option::None,
+                        fields: ::std::vec![#(#encode_fields,)*],
                     }
                 }
             }
@@ -288,19 +291,19 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
         impl #impl_generics ::daml_type_rep::lapi_access::LapiAccess for #struct_name #ty_generics {
             fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                 ::ledger_api::v2::Value {
-                    sum: Some(::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                        record_id: None,
-                        fields: vec![#(#encode_fields,)*],
+                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        record_id: ::core::option::Option::None,
+                        fields: ::std::vec![#(#encode_fields,)*],
                     })),
                 }
             }
 
             #[allow(unused_variables)]
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
-                    return None;
+            fn from_lapi_value(value: &::ledger_api::v2::Value) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
+                    return ::core::option::Option::None;
                 };
-                Some(Self {
+                ::core::option::Option::Some(Self {
                     #(#decode_fields,)*
                 })
             }
@@ -450,10 +453,10 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
             constructor_tokens.push(quote!(#ctor_name));
             encode_arms.push(quote! {
                 Self::#ctor_name => (#original, ::ledger_api::v2::Value {
-                    sum: Some(::ledger_api::v2::value::Sum::Unit(())),
+                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Unit(())),
                 })
             });
-            decode_arms.push(quote!(#original => Some(Self::#ctor_name)));
+            decode_arms.push(quote!(#original => ::core::option::Option::Some(Self::#ctor_name)));
         } else {
             let payload_type = c.payload.to_token_stream(current_module);
             constructor_tokens.push(quote!(#ctor_name(#payload_type)));
@@ -463,7 +466,7 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
             decode_arms.push(quote! {
                 #original => {
                     let payload = var.value.as_deref()?;
-                    Some(Self::#ctor_name(#decoded))
+                    ::core::option::Option::Some(Self::#ctor_name(#decoded))
                 }
             });
         }
@@ -483,23 +486,23 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
                     #(#encode_arms,)*
                 };
                 ::ledger_api::v2::Value {
-                    sum: Some(::ledger_api::v2::value::Sum::Variant(Box::new(
+                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Variant(::std::boxed::Box::new(
                         ::ledger_api::v2::Variant {
-                            variant_id: None,
+                            variant_id: ::core::option::Option::None,
                             constructor: constructor.to_string(),
-                            value: Some(Box::new(value)),
+                            value: ::core::option::Option::Some(::std::boxed::Box::new(value)),
                         },
                     ))),
                 }
             }
 
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                let Some(::ledger_api::v2::value::Sum::Variant(var)) = &value.sum else {
-                    return None;
+            fn from_lapi_value(value: &::ledger_api::v2::Value) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(::ledger_api::v2::value::Sum::Variant(var)) = &value.sum else {
+                    return ::core::option::Option::None;
                 };
                 match var.constructor.as_str() {
                     #(#decode_arms,)*
-                    _ => None,
+                    _ => ::core::option::Option::None,
                 }
             }
         }
@@ -525,20 +528,20 @@ fn generate_simple_enum(e: &DamlEnumRep) -> TokenStream {
                     #(Self::#constructors => #names,)*
                 };
                 ::ledger_api::v2::Value {
-                    sum: Some(::ledger_api::v2::value::Sum::Enum(::ledger_api::v2::Enum {
-                        enum_id: None,
+                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Enum(::ledger_api::v2::Enum {
+                        enum_id: ::core::option::Option::None,
                         constructor: constructor.to_string(),
                     })),
                 }
             }
 
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                let Some(::ledger_api::v2::value::Sum::Enum(e)) = &value.sum else {
-                    return None;
+            fn from_lapi_value(value: &::ledger_api::v2::Value) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(::ledger_api::v2::value::Sum::Enum(e)) = &value.sum else {
+                    return ::core::option::Option::None;
                 };
                 match e.constructor.as_str() {
-                    #(#names => Some(Self::#constructors),)*
-                    _ => None,
+                    #(#names => ::core::option::Option::Some(Self::#constructors),)*
+                    _ => ::core::option::Option::None,
                 }
             }
         }
@@ -845,6 +848,48 @@ impl Collected {
     }
 }
 
+/// The order in which packages are visited, so the output is the same on
+/// every run: user packages first, then by name, and for several versions of
+/// the same package the newest first. When a type is defined more than once (a
+/// DAR that bundles an older version of a package, or DARs of two versions),
+/// the first definition visited is the one generated, so the newest version's
+/// fields, choices and package ID win.
+fn package_visit_order(packages: &HashMap<String, Package>) -> Vec<(&String, &Package, bool)> {
+    // (id, package, is_sdk, name, newest-first version key)
+    type Entry<'a> = (&'a String, &'a Package, bool, String, Reverse<Vec<u64>>);
+    let mut sorted: Vec<Entry> = packages
+        .iter()
+        .map(|(id, p)| {
+            let name = package_name_from_package(p).unwrap_or_else(|| id.clone());
+            let version = package_version_from_package(p).unwrap_or_default();
+            (
+                id,
+                p,
+                is_sdk_package(p),
+                name,
+                Reverse(version_sort_key(&version)),
+            )
+        })
+        .collect();
+    sorted.sort_by(|a, b| (a.2, &a.3, &a.4, a.0).cmp(&(b.2, &b.3, &b.4, b.0)));
+
+    let mut newest: Option<(&str, String)> = None;
+    for (_, p, sdk, name, _) in &sorted {
+        let version = package_version_from_package(p).unwrap_or_default();
+        match &newest {
+            Some((n, kept)) if !*sdk && *n == name.as_str() => warn!(
+                "the DARs contain several versions of package {name}: generating {kept}, ignoring {version}"
+            ),
+            _ => newest = Some((name.as_str(), version)),
+        }
+    }
+
+    sorted
+        .into_iter()
+        .map(|(id, p, sdk, _, _)| (id, p, sdk))
+        .collect()
+}
+
 // --- Main entry points ---
 
 /// Generates Rust code from one or more DAR files.
@@ -860,22 +905,12 @@ pub fn generate_rust_code_from_dars(dar_paths: &[&str], output_path: &str) -> Re
 pub fn generate_rust_code_string(dar_paths: &[&str]) -> Result<String> {
     let dar = crate::package::parse_dars(dar_paths)?;
 
-    // Visit packages in a fixed order (user packages first, then by name and
-    // id) so the output is the same on every run.
-    let mut packages: Vec<(&String, &Package, bool, String)> = dar
-        .packages
-        .iter()
-        .map(|(id, p)| {
-            let name = package_name_from_package(p).unwrap_or_else(|| id.clone());
-            (id, p, is_sdk_package(p), name)
-        })
-        .collect();
-    packages.sort_by(|a, b| (a.2, &a.3, a.0).cmp(&(b.2, &b.3, b.0)));
+    let packages = package_visit_order(&dar.packages);
 
     // Phase 1: Collect all serializable type definitions
     let mut collected = Collected::default();
 
-    for (pkg_id, package, is_sdk, _) in packages {
+    for (pkg_id, package, is_sdk) in packages {
         let pkg_name = package_name_from_package(package)
             .map(|n| sanitize_ident_str(&n))
             .unwrap_or_else(|| sanitize_ident_str(pkg_id));
@@ -895,12 +930,22 @@ pub fn generate_rust_code_string(dar_paths: &[&str]) -> Result<String> {
             let mut templates: HashMap<String, TemplateInfo> = module
                 .templates
                 .iter()
-                .filter_map(|t| template_info(t, module, package, pkg_id, &ctx).ok())
+                .filter_map(|t| match template_info(t, module, package, pkg_id, &ctx) {
+                    Ok(info) => Some(info),
+                    Err(e) => {
+                        warn!(
+                            "package {pkg_name}: skipping the template API of a template \
+                                 (its payload is generated as a plain record): {e:#}"
+                        );
+                        None
+                    }
+                })
                 .collect();
 
             for iface in &module.interfaces {
-                if let Ok(rep) = interface_rep(iface, module, package, pkg_id, &ctx) {
-                    collected.interfaces.push((rep, is_sdk));
+                match interface_rep(iface, module, package, pkg_id, &ctx) {
+                    Ok(rep) => collected.interfaces.push((rep, is_sdk)),
+                    Err(e) => warn!("package {pkg_name}: skipping an interface: {e:#}"),
                 }
             }
 
@@ -1082,5 +1127,60 @@ mod tests {
                 "splice_api_token_holding_v1::splice::api::token::holdingv1::InstrumentId"
             )
         );
+    }
+
+    fn package(name: &str, version: &str) -> Package {
+        use crate::lf_protobuf::com::daml::daml_lf_2::PackageMetadata;
+        Package {
+            interned_strings: vec![name.to_string(), version.to_string()],
+            metadata: Some(PackageMetadata {
+                name_interned_str: 0,
+                version_interned_str: 1,
+                ..Default::default()
+            }),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn newest_package_version_is_visited_first() {
+        // Package IDs ordered opposite to versions, so ID order alone would pick 1.2.0.
+        let packages: HashMap<String, Package> = [
+            ("aaa".to_string(), package("app", "1.2.0")),
+            ("bbb".to_string(), package("app", "1.10.0")),
+            ("ccc".to_string(), package("app", "1.9.1")),
+            (
+                "ddd".to_string(),
+                package("daml-stdlib-DA-Time-Types", "3.4.0"),
+            ),
+            ("eee".to_string(), package("lib", "0.1.0")),
+        ]
+        .into_iter()
+        .collect();
+        let order: Vec<&str> = package_visit_order(&packages)
+            .into_iter()
+            .map(|(id, ..)| id.as_str())
+            .collect();
+        assert_eq!(order, ["bbb", "ccc", "aaa", "eee", "ddd"]);
+    }
+
+    /// Prelude names are written with full paths in generated code, so Daml
+    /// types named `Option`, `Box`, `Some` or `None` can't shadow them.
+    #[test]
+    fn generated_code_does_not_use_shadowable_prelude_names() {
+        let code = generate_rust_code_string(&[crate_root()
+            .join("tests/fixtures/splice/splice-token-test-dummy-holding-0.0.6.dar")
+            .to_str()
+            .unwrap()])
+        .unwrap();
+        for line in code.lines().map(str::trim) {
+            for bad in ["Option<", "Some(", "None", "Box::new", "Box<", "vec!["] {
+                let bare = line.match_indices(bad).any(|(i, _)| {
+                    !line[..i].ends_with("::")
+                        && !line[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_')
+                });
+                assert!(!bare, "unqualified `{bad}` in generated line: {line}");
+            }
+        }
     }
 }

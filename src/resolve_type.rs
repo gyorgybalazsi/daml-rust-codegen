@@ -27,7 +27,7 @@ impl ResolvedType {
     pub fn to_token_stream(&self, current_module: &[String]) -> TokenStream {
         let inner = self.inner_token_stream(current_module);
         if self.boxed {
-            quote!(Box<#inner>)
+            quote!(::std::boxed::Box<#inner>)
         } else {
             inner
         }
@@ -292,6 +292,21 @@ pub fn package_imports(package: &Package) -> &[String] {
         )) => &imports.imported_packages,
         _ => &[],
     }
+}
+
+/// The package's version string from its metadata, e.g. `1.0.0`.
+pub fn package_version_from_package(package: &Package) -> Option<String> {
+    let metadata = package.metadata.as_ref()?;
+    package
+        .interned_strings
+        .get(metadata.version_interned_str as usize)
+        .cloned()
+}
+
+/// A sort key for Daml package versions (dot-separated numbers), so that
+/// `1.10.0` sorts after `1.9.0`. Non-numeric segments sort as 0.
+pub fn version_sort_key(version: &str) -> Vec<u64> {
+    version.split('.').map(|s| s.parse().unwrap_or(0)).collect()
 }
 
 pub fn package_name_from_package(package: &Package) -> Option<String> {

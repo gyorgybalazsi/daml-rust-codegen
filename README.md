@@ -79,6 +79,7 @@ use daml_codegen_runtime::{ContractId, Interface, Template};
 let create = holding.create_command();
 let holding_cid: ContractId<Holding> = cid.to_interface::<Holding>();
 let cmd = holding_cid.exercise(&Holding::CHOICE_Archive, &Archive {});
+// try_from_created_event returns a DecodeError saying why instead of None.
 if let Some(c) = Holding::from_created_event(&event) {
     println!("{} holds {}", c.view.owner, c.view.amount);
 }

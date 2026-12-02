@@ -1,7 +1,7 @@
 //! The template and interface API: IDs, commands, choices, interface
 //! conversions and decoding from `CreatedEvent`s.
 
-use daml_codegen_runtime::{ContractId, HasTypeId, Interface, Template};
+use daml_codegen_runtime::{ContractId, DecodeError, HasTypeId, Interface, Template};
 use daml_type_rep::built_in_types::*;
 use daml_type_rep::lapi_access::{LapiAccess, ToCreateArguments};
 use generated_check::splice_dummy_holding::splice_api_token_holding_v1::splice::api::token::holdingv1::{
@@ -132,4 +132,74 @@ fn decode_interface_view_from_created_event() {
     let contract = Holding::from_created_event(&event).expect("view decodes");
     assert_eq!(contract.id.as_str(), "00abc");
     assert_eq!(contract.view, view());
+}
+
+#[test]
+fn interface_view_from_another_package_is_not_mistaken_for_this_one() {
+    let mut event = created_event(DummyHolding::TYPE_ID.package_id);
+    let mut foreign = event.interface_views[0].clone();
+    foreign.interface_id.as_mut().unwrap().package_id = "unrelated-package".to_string();
+    // A view with a different (garbage) value, same module and entity name.
+    foreign.view_value = Some(ledger_api::v2::Record::default());
+
+    // Foreign view listed first: the exact package ID match still wins.
+    event.interface_views.insert(0, foreign.clone());
+    assert_eq!(Holding::from_created_event(&event).unwrap().view, view());
+
+    // Two views that only match by name: ambiguous, so nothing is decoded.
+    let mut other_version = foreign.clone();
+    other_version.interface_id.as_mut().unwrap().package_id = "other-version".to_string();
+    event.interface_views = vec![foreign.clone(), other_version];
+    assert_eq!(
+        Holding::try_from_created_event(&event).unwrap_err(),
+        DecodeError::MissingView
+    );
+
+    // A single view matching by name (another version of the interface's
+    // package) is accepted.
+    let mut renamed = created_event(DummyHolding::TYPE_ID.package_id);
+    renamed.interface_views[0]
+        .interface_id
+        .as_mut()
+        .unwrap()
+        .package_id = "other-version".to_string();
+    assert_eq!(Holding::from_created_event(&renamed).unwrap().view, view());
+}
+
+#[test]
+fn decode_errors_say_what_went_wrong() {
+    let mut other = created_event(DummyHolding::TYPE_ID.package_id);
+    other.template_id.as_mut().unwrap().entity_name = "Other".to_string();
+    assert!(matches!(
+        DummyHolding::try_from_created_event(&other),
+        Err(DecodeError::OtherTemplate(_))
+    ));
+
+    let mut no_args = created_event(DummyHolding::TYPE_ID.package_id);
+    no_args.create_arguments = None;
+    assert_eq!(
+        DummyHolding::try_from_created_event(&no_args).unwrap_err(),
+        DecodeError::MissingCreateArguments
+    );
+
+    let mut bad = created_event(DummyHolding::TYPE_ID.package_id);
+    bad.create_arguments = Some(ledger_api::v2::Record::default());
+    let err = DummyHolding::try_from_created_event(&bad).unwrap_err();
+    assert!(matches!(err, DecodeError::Undecodable { .. }));
+    assert!(err.to_string().contains("DummyHolding"));
+
+    let mut failed = created_event(DummyHolding::TYPE_ID.package_id);
+    failed.interface_views[0].view_value = None;
+    failed.interface_views[0].view_status = Some(ledger_api::google::rpc::Status {
+        code: 9,
+        message: "boom".to_string(),
+        details: vec![],
+    });
+    assert_eq!(
+        Holding::try_from_created_event(&failed).unwrap_err(),
+        DecodeError::ViewFailed {
+            code: 9,
+            message: "boom".to_string()
+        }
+    );
 }

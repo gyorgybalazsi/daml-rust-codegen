@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `Template::try_from_created_event` and `Interface::try_from_created_event`
+  return a `DecodeError` that says why an event didn't decode (another
+  template, no create arguments, missing or failed interface view, or a
+  payload from a newer package version that the generated type can't read).
 - Template, choice and interface API, built on the new `daml-codegen-runtime`
   crate in this repository:
   - Templates get `TYPE_ID`, `create_command`, `create_and_exercise`,
@@ -23,6 +27,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changes the generated field types.
 
 ### Fixed
+- When the DARs contain several versions of a package, the newest version is
+  generated (its fields, choices and package ID), with a warning. Before, the
+  version with the smallest package ID won.
+- Generated code writes `Option`, `Some`, `None`, `Box` and `vec!` with full
+  paths, so a Daml type named `Option` or `Box` no longer breaks the build.
+- An interface view is matched by exact package ID first, and by module and
+  name only when that is unambiguous, so a same-named interface from an
+  unrelated package is no longer decoded by mistake.
+- Templates and interfaces the generator can't resolve are reported with a
+  warning instead of being dropped silently.
 - Generated code now compiles for real-world DARs such as the Splice token
   standard. Before, records nested in `List`, `Optional` or maps, and any type
   holding a data-carrying variant, failed to build.

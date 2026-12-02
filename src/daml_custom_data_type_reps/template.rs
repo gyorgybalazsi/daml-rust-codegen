@@ -6,7 +6,8 @@ use crate::lf_protobuf::com::daml::daml_lf_2::{
     DefInterface, DefTemplate, Module, Package, TemplateChoice,
 };
 use crate::resolve_type::{
-    ResolvedType, TypeResolutionContext, package_name_from_package, resolve_tycon, resolve_type,
+    ResolvedType, TypeResolutionContext, package_name_from_package, package_version_from_package,
+    resolve_tycon, resolve_type,
 };
 use anyhow::{Context, Result};
 
@@ -54,14 +55,10 @@ fn type_id(
     module: &Module,
     entity_name: String,
 ) -> Result<TypeIdRep> {
-    let metadata = package.metadata.as_ref();
-    let interned = |i: i32| package.interned_strings.get(i as usize).cloned();
     Ok(TypeIdRep {
         package_id: package_id.to_string(),
         package_name: package_name_from_package(package).unwrap_or_default(),
-        package_version: metadata
-            .and_then(|m| interned(m.version_interned_str))
-            .unwrap_or_default(),
+        package_version: package_version_from_package(package).unwrap_or_default(),
         module_name: module_path(module, package)?.join("."),
         entity_name,
     })
