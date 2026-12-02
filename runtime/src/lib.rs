@@ -20,7 +20,8 @@ use daml_type_rep::lapi_access::{LapiAccess, ToCreateArguments};
 use ledger_api::v2::value::Sum;
 use ledger_api::v2::{
     CreateAndExerciseCommand, CreateCommand, CreatedEvent, CumulativeFilter, ExerciseCommand,
-    Identifier, InterfaceFilter, TemplateFilter, Value, cumulative_filter::IdentifierFilter,
+    Identifier, InterfaceFilter, InterfaceView, TemplateFilter, Value,
+    cumulative_filter::IdentifierFilter,
 };
 use std::cmp::Ordering;
 use std::fmt;
@@ -54,6 +55,10 @@ impl TypeId {
     }
 
     /// The identifier pinned to the package ID the code was generated from.
+    ///
+    /// When the DARs held several versions of the package, that is the newest
+    /// one. A command using this identifier only works on participants that
+    /// have that version vetted; [`TypeId::identifier`] lets the ledger pick.
     pub fn identifier_with_package_id(&self) -> Identifier {
         Identifier {
             package_id: self.package_id.to_string(),
@@ -276,21 +281,116 @@ pub trait Template: HasTypeId + LapiAccess + ToCreateArguments + Sized {
 
     /// Decodes the contract if the event created a contract of this template
     /// (in this package or another version of it). Returns `None` for other
-    /// templates or arguments that don't decode.
+    /// templates or arguments that don't decode; use
+    /// [`Template::try_from_created_event`] to see why.
     fn from_created_event(event: &CreatedEvent) -> Option<Contract<Self>> {
-        let id = event.template_id.as_ref()?;
+        Self::try_from_created_event(event).ok()
+    }
+
+    /// Like [`Template::from_created_event`], but says why decoding failed.
+    fn try_from_created_event(event: &CreatedEvent) -> Result<Contract<Self>, DecodeError> {
+        let id = event
+            .template_id
+            .as_ref()
+            .ok_or(DecodeError::MissingTemplateId)?;
         if !Self::TYPE_ID.matches(id, Some(&event.package_name)) {
-            return None;
+            return Err(DecodeError::OtherTemplate(id.clone()));
         }
         let args = Value {
-            sum: Some(Sum::Record(event.create_arguments.clone()?)),
+            sum: Some(Sum::Record(
+                event
+                    .create_arguments
+                    .clone()
+                    .ok_or(DecodeError::MissingCreateArguments)?,
+            )),
         };
-        Some(Contract {
+        Ok(Contract {
             id: ContractId::new(event.contract_id.clone()),
-            data: Self::from_lapi_value(&args)?,
+            data: Self::from_lapi_value(&args).ok_or(DecodeError::Undecodable {
+                type_id: Self::TYPE_ID,
+                package_id: id.package_id.clone(),
+            })?,
         })
     }
 }
+
+/// Why [`Template::try_from_created_event`] or
+/// [`Interface::try_from_created_event`] could not decode an event.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DecodeError {
+    /// The event has no template ID.
+    MissingTemplateId,
+    /// The event created a contract of another template.
+    OtherTemplate(Identifier),
+    /// The event has no create arguments, e.g. because the subscription only
+    /// had an interface filter.
+    MissingCreateArguments,
+    /// The event has no view for this interface: the subscription had no
+    /// interface filter with views for it, or the contract doesn't implement it.
+    MissingView,
+    /// Several views have this interface's module and entity name but none has
+    /// its package ID, so it's unclear which one is this interface's.
+    AmbiguousView {
+        /// The package IDs of the candidate views.
+        package_ids: Vec<String>,
+    },
+    /// The ledger didn't compute the interface view: the event has no view
+    /// value. `status` is the error the ledger reported, if any.
+    ViewFailed {
+        status: Option<ledger_api::google::rpc::Status>,
+    },
+    /// The payload doesn't match the generated type. This happens when the
+    /// contract was created with a newer version of the package that adds a
+    /// variant constructor or enum value the generated code doesn't know.
+    Undecodable {
+        type_id: TypeId,
+        /// The package ID the event reports.
+        package_id: String,
+    },
+}
+
+impl fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DecodeError::MissingTemplateId => f.write_str("the event has no template ID"),
+            DecodeError::OtherTemplate(id) => write!(
+                f,
+                "the event is for another template ({}:{}:{})",
+                id.package_id, id.module_name, id.entity_name
+            ),
+            DecodeError::MissingCreateArguments => f.write_str("the event has no create arguments"),
+            DecodeError::MissingView => f.write_str("the event has no view for this interface"),
+            DecodeError::AmbiguousView { package_ids } => write!(
+                f,
+                "several views match this interface by name but none by package ID: {}",
+                package_ids.join(", ")
+            ),
+            DecodeError::ViewFailed { status: Some(s) } => write!(
+                f,
+                "the interface view failed to compute (code {}): {}",
+                s.code, s.message
+            ),
+            DecodeError::ViewFailed { status: None } => {
+                f.write_str("the event's interface view has no value and no error status")
+            }
+            DecodeError::Undecodable {
+                type_id,
+                package_id,
+            } => write!(
+                f,
+                "the payload of {}:{} from package {} doesn't decode as the generated type \
+                 (generated from {} {})",
+                type_id.module_name,
+                type_id.entity_name,
+                package_id,
+                type_id.package_name,
+                type_id.package_version
+            ),
+        }
+    }
+}
+
+impl std::error::Error for DecodeError {}
 
 /// Implemented by generated interface types. They have no values: an
 /// interface is only ever held through a [`ContractId`] or seen through its
@@ -314,30 +414,85 @@ pub trait Interface: HasTypeId {
 
     /// Decodes this interface's view from the event. The event must come from
     /// a subscription with an interface filter that includes views. Returns
-    /// `None` when the view is missing, failed to compute, or doesn't decode.
+    /// `None` when the view is missing, failed to compute, or doesn't decode;
+    /// use [`Interface::try_from_created_event`] to see why.
     fn from_created_event(event: &CreatedEvent) -> Option<InterfaceContract<Self>>
     where
         Self: Sized,
     {
-        let view = event.interface_views.iter().find(|v| {
-            v.interface_id
-                .as_ref()
-                .is_some_and(|id| same_entity(&Self::TYPE_ID, id))
-        })?;
-        let value = Value {
-            sum: Some(Sum::Record(view.view_value.clone()?)),
+        Self::try_from_created_event(event).ok()
+    }
+
+    /// Like [`Interface::from_created_event`], but says why decoding failed.
+    fn try_from_created_event(event: &CreatedEvent) -> Result<InterfaceContract<Self>, DecodeError>
+    where
+        Self: Sized,
+    {
+        let view = find_view(&Self::TYPE_ID, &event.interface_views)?;
+        let Some(record) = view.view_value.clone() else {
+            return Err(DecodeError::ViewFailed {
+                status: view.view_status.clone(),
+            });
         };
-        Some(InterfaceContract {
+        let value = Value {
+            sum: Some(Sum::Record(record)),
+        };
+        Ok(InterfaceContract {
             id: ContractId::new(event.contract_id.clone()),
-            view: Self::View::from_lapi_value(&value)?,
+            view: Self::View::from_lapi_value(&value).ok_or_else(|| DecodeError::Undecodable {
+                type_id: Self::TYPE_ID,
+                package_id: view
+                    .interface_id
+                    .as_ref()
+                    .map(|id| id.package_id.clone())
+                    .unwrap_or_default(),
+            })?,
         })
     }
 }
 
-/// Interface views report the interface's package ID, which can be another
-/// version of the package than the one the code was generated from.
-fn same_entity(type_id: &TypeId, id: &Identifier) -> bool {
-    id.module_name == type_id.module_name && id.entity_name == type_id.entity_name
+/// Finds the view of the interface `type_id` among an event's views.
+///
+/// A view with the exact package ID wins. Otherwise a view with the same
+/// module and entity name is accepted, because the ledger can report another
+/// version of the interface's package, but only when exactly one view matches.
+///
+/// Views carry package IDs, not package names, so a lone name-only match can't
+/// be told apart from a same-named interface in an unrelated package: it is
+/// accepted, and decoding it fails with [`DecodeError::Undecodable`] if its
+/// view type differs.
+fn find_view<'a>(
+    type_id: &TypeId,
+    views: &'a [InterfaceView],
+) -> Result<&'a InterfaceView, DecodeError> {
+    let id_of = |v: &'a InterfaceView| v.interface_id.as_ref();
+    if let Some(exact) = views.iter().find(|v| {
+        id_of(v).is_some_and(|id| {
+            id.package_id == type_id.package_id
+                && id.module_name == type_id.module_name
+                && id.entity_name == type_id.entity_name
+        })
+    }) {
+        return Ok(exact);
+    }
+    let by_name: Vec<&InterfaceView> = views
+        .iter()
+        .filter(|v| {
+            id_of(v).is_some_and(|id| {
+                id.module_name == type_id.module_name && id.entity_name == type_id.entity_name
+            })
+        })
+        .collect();
+    match by_name.as_slice() {
+        [] => Err(DecodeError::MissingView),
+        [only] => Ok(only),
+        several => Err(DecodeError::AmbiguousView {
+            package_ids: several
+                .iter()
+                .filter_map(|v| id_of(v).map(|id| id.package_id.clone()))
+                .collect(),
+        }),
+    }
 }
 
 /// Marks that template `Self` implements interface `I`.

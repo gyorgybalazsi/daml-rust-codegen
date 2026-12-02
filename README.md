@@ -40,8 +40,8 @@ To use the output, add the crates it depends on to your project:
 
 ```toml
 [dependencies]
-ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
-daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
+ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
+daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
 daml-codegen-runtime = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen" }
 serde = { version = "1", features = ["derive"] }
 ```
@@ -79,6 +79,7 @@ use daml_codegen_runtime::{ContractId, Interface, Template};
 let create = holding.create_command();
 let holding_cid: ContractId<Holding> = cid.to_interface::<Holding>();
 let cmd = holding_cid.exercise(&Holding::CHOICE_Archive, &Archive {});
+// try_from_created_event returns a DecodeError saying why instead of None.
 if let Some(c) = Holding::from_created_event(&event) {
     println!("{} holds {}", c.view.owner, c.view.amount);
 }
