@@ -14,13 +14,13 @@ pub mod daml_nested_test {
         impl ::daml_type_rep::lapi_access::LapiAccess for UpdatePerson {
             fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                 ::ledger_api::v2::Value {
-                    sum: Some(
+                    sum: ::core::option::Option::Some(
                         ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                            record_id: None,
-                            fields: vec![
+                            record_id: ::core::option::Option::None,
+                            fields: ::std::vec![
                                 ::ledger_api::v2::RecordField { label : "newPerson"
                                 .to_string(), value :
-                                Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.new_person)), },
                             ],
                         }),
@@ -28,11 +28,15 @@ pub mod daml_nested_test {
                 }
             }
             #[allow(unused_variables)]
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
-                    return None;
+            fn from_lapi_value(
+                value: &::ledger_api::v2::Value,
+            ) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(
+                    ::ledger_api::v2::value::Sum::Record(rec),
+                ) = &value.sum else {
+                    return ::core::option::Option::None;
                 };
-                Some(Self {
+                ::core::option::Option::Some(Self {
                     new_person: {
                         let v = rec
                             .fields
@@ -58,16 +62,16 @@ pub mod daml_nested_test {
         impl ::daml_type_rep::lapi_access::LapiAccess for Registry {
             fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                 ::ledger_api::v2::Value {
-                    sum: Some(
+                    sum: ::core::option::Option::Some(
                         ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                            record_id: None,
-                            fields: vec![
+                            record_id: ::core::option::Option::None,
+                            fields: ::std::vec![
                                 ::ledger_api::v2::RecordField { label : "admin".to_string(),
                                 value :
-                                Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.admin)), }, ::ledger_api::v2::RecordField { label :
                                 "person".to_string(), value :
-                                Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.person)), },
                             ],
                         }),
@@ -75,11 +79,15 @@ pub mod daml_nested_test {
                 }
             }
             #[allow(unused_variables)]
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
-                    return None;
+            fn from_lapi_value(
+                value: &::ledger_api::v2::Value,
+            ) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(
+                    ::ledger_api::v2::value::Sum::Record(rec),
+                ) = &value.sum else {
+                    return ::core::option::Option::None;
                 };
-                Some(Self {
+                ::core::option::Option::Some(Self {
                     admin: {
                         let v = rec
                             .fields
@@ -112,14 +120,14 @@ pub mod daml_nested_test {
         impl ::daml_type_rep::lapi_access::ToCreateArguments for Registry {
             fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
                 ::ledger_api::v2::Record {
-                    record_id: None,
-                    fields: vec![
+                    record_id: ::core::option::Option::None,
+                    fields: ::std::vec![
                         ::ledger_api::v2::RecordField { label : "admin".to_string(),
                         value :
-                        Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                         self.admin)), }, ::ledger_api::v2::RecordField { label : "person"
                         .to_string(), value :
-                        Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                         self.person)), },
                     ],
                 }
@@ -160,8 +168,8 @@ pub mod daml_nested_test {
             #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
             pub struct TreeNode<A> {
                 pub value: A,
-                pub left: Box<Tree<A>>,
-                pub right: Box<Tree<A>>,
+                pub left: ::std::boxed::Box<Tree<A>>,
+                pub right: ::std::boxed::Box<Tree<A>>,
             }
             impl<A> ::daml_type_rep::built_in_types::DamlValue for TreeNode<A> {}
             impl<
@@ -170,19 +178,19 @@ pub mod daml_nested_test {
             > ::daml_type_rep::lapi_access::LapiAccess for TreeNode<A> {
                 fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                                record_id: None,
-                                fields: vec![
+                                record_id: ::core::option::Option::None,
+                                fields: ::std::vec![
                                     ::ledger_api::v2::RecordField { label : "value".to_string(),
                                     value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.value)), }, ::ledger_api::v2::RecordField { label :
                                     "left".to_string(), value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     * self.left)), }, ::ledger_api::v2::RecordField { label :
                                     "right".to_string(), value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     * self.right)), },
                                 ],
                             }),
@@ -190,12 +198,15 @@ pub mod daml_nested_test {
                     }
                 }
                 #[allow(unused_variables)]
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
-                    else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Record(rec),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
-                    Some(Self {
+                    ::core::option::Option::Some(Self {
                         value: {
                             let v = rec
                                 .fields
@@ -218,7 +229,7 @@ pub mod daml_nested_test {
                                     rec.fields.get(1usize).filter(|f| f.label.is_empty())
                                 })
                                 .and_then(|f| f.value.as_ref())?;
-                            Box::new(
+                            ::std::boxed::Box::new(
                                 <Tree<
                                     A,
                                 > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
@@ -235,7 +246,7 @@ pub mod daml_nested_test {
                                     rec.fields.get(2usize).filter(|f| f.label.is_empty())
                                 })
                                 .and_then(|f| f.value.as_ref())?;
-                            Box::new(
+                            ::std::boxed::Box::new(
                                 <Tree<
                                     A,
                                 > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
@@ -254,13 +265,13 @@ pub mod daml_nested_test {
             impl ::daml_type_rep::lapi_access::LapiAccess for Circle {
                 fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                                record_id: None,
-                                fields: vec![
+                                record_id: ::core::option::Option::None,
+                                fields: ::std::vec![
                                     ::ledger_api::v2::RecordField { label : "radius"
                                     .to_string(), value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.radius)), },
                                 ],
                             }),
@@ -268,12 +279,15 @@ pub mod daml_nested_test {
                     }
                 }
                 #[allow(unused_variables)]
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
-                    else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Record(rec),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
-                    Some(Self {
+                    ::core::option::Option::Some(Self {
                         radius: {
                             let v = rec
                                 .fields
@@ -299,16 +313,16 @@ pub mod daml_nested_test {
             impl ::daml_type_rep::lapi_access::LapiAccess for Rectangle {
                 fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                                record_id: None,
-                                fields: vec![
+                                record_id: ::core::option::Option::None,
+                                fields: ::std::vec![
                                     ::ledger_api::v2::RecordField { label : "width".to_string(),
                                     value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.width)), }, ::ledger_api::v2::RecordField { label :
                                     "height".to_string(), value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.height)), },
                                 ],
                             }),
@@ -316,12 +330,15 @@ pub mod daml_nested_test {
                     }
                 }
                 #[allow(unused_variables)]
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
-                    else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Record(rec),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
-                    Some(Self {
+                    ::core::option::Option::Some(Self {
                         width: {
                             let v = rec
                                 .fields
@@ -362,19 +379,19 @@ pub mod daml_nested_test {
             impl ::daml_type_rep::lapi_access::LapiAccess for Person {
                 fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                                record_id: None,
-                                fields: vec![
+                                record_id: ::core::option::Option::None,
+                                fields: ::std::vec![
                                     ::ledger_api::v2::RecordField { label : "name".to_string(),
                                     value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.name)), }, ::ledger_api::v2::RecordField { label :
                                     "age".to_string(), value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.age)), }, ::ledger_api::v2::RecordField { label :
                                     "homeAddress".to_string(), value :
-                                    Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                    ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                     self.home_address)), },
                                 ],
                             }),
@@ -382,12 +399,15 @@ pub mod daml_nested_test {
                     }
                 }
                 #[allow(unused_variables)]
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
-                    else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Record(rec),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
-                    Some(Self {
+                    ::core::option::Option::Some(Self {
                         name: {
                             let v = rec
                                 .fields
@@ -433,7 +453,7 @@ pub mod daml_nested_test {
             #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
             pub enum Tree<A> {
                 Leaf,
-                Node(Box<TreeNode<A>>),
+                Node(::std::boxed::Box<TreeNode<A>>),
             }
             impl<A> ::daml_type_rep::built_in_types::DamlValue for Tree<A> {}
             impl<
@@ -446,7 +466,9 @@ pub mod daml_nested_test {
                             (
                                 "Leaf",
                                 ::ledger_api::v2::Value {
-                                    sum: Some(::ledger_api::v2::value::Sum::Unit(())),
+                                    sum: ::core::option::Option::Some(
+                                        ::ledger_api::v2::value::Sum::Unit(()),
+                                    ),
                                 },
                             )
                         }
@@ -460,29 +482,34 @@ pub mod daml_nested_test {
                         }
                     };
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Variant(
-                                Box::new(::ledger_api::v2::Variant {
-                                    variant_id: None,
+                                ::std::boxed::Box::new(::ledger_api::v2::Variant {
+                                    variant_id: ::core::option::Option::None,
                                     constructor: constructor.to_string(),
-                                    value: Some(Box::new(value)),
+                                    value: ::core::option::Option::Some(
+                                        ::std::boxed::Box::new(value),
+                                    ),
                                 }),
                             ),
                         ),
                     }
                 }
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Variant(var)) = &value.sum
-                    else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Variant(var),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
                     match var.constructor.as_str() {
-                        "Leaf" => Some(Self::Leaf),
+                        "Leaf" => ::core::option::Option::Some(Self::Leaf),
                         "Node" => {
                             let payload = var.value.as_deref()?;
-                            Some(
+                            ::core::option::Option::Some(
                                 Self::Node(
-                                    Box::new(
+                                    ::std::boxed::Box::new(
                                         <TreeNode<
                                             A,
                                         > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
@@ -492,7 +519,7 @@ pub mod daml_nested_test {
                                 ),
                             )
                         }
-                        _ => None,
+                        _ => ::core::option::Option::None,
                     }
                 }
             }
@@ -523,26 +550,31 @@ pub mod daml_nested_test {
                         }
                     };
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Variant(
-                                Box::new(::ledger_api::v2::Variant {
-                                    variant_id: None,
+                                ::std::boxed::Box::new(::ledger_api::v2::Variant {
+                                    variant_id: ::core::option::Option::None,
                                     constructor: constructor.to_string(),
-                                    value: Some(Box::new(value)),
+                                    value: ::core::option::Option::Some(
+                                        ::std::boxed::Box::new(value),
+                                    ),
                                 }),
                             ),
                         ),
                     }
                 }
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Variant(var)) = &value.sum
-                    else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Variant(var),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
                     match var.constructor.as_str() {
                         "Circle" => {
                             let payload = var.value.as_deref()?;
-                            Some(
+                            ::core::option::Option::Some(
                                 Self::Circle(
                                     <Circle as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         payload,
@@ -552,7 +584,7 @@ pub mod daml_nested_test {
                         }
                         "Rectangle" => {
                             let payload = var.value.as_deref()?;
-                            Some(
+                            ::core::option::Option::Some(
                                 Self::Rectangle(
                                     <Rectangle as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         payload,
@@ -560,7 +592,7 @@ pub mod daml_nested_test {
                                 ),
                             )
                         }
-                        _ => None,
+                        _ => ::core::option::Option::None,
                     }
                 }
             }
@@ -579,23 +611,27 @@ pub mod daml_nested_test {
                         Self::Blue => "Blue",
                     };
                     ::ledger_api::v2::Value {
-                        sum: Some(
+                        sum: ::core::option::Option::Some(
                             ::ledger_api::v2::value::Sum::Enum(::ledger_api::v2::Enum {
-                                enum_id: None,
+                                enum_id: ::core::option::Option::None,
                                 constructor: constructor.to_string(),
                             }),
                         ),
                     }
                 }
-                fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                    let Some(::ledger_api::v2::value::Sum::Enum(e)) = &value.sum else {
-                        return None;
+                fn from_lapi_value(
+                    value: &::ledger_api::v2::Value,
+                ) -> ::core::option::Option<Self> {
+                    let ::core::option::Option::Some(
+                        ::ledger_api::v2::value::Sum::Enum(e),
+                    ) = &value.sum else {
+                        return ::core::option::Option::None;
                     };
                     match e.constructor.as_str() {
-                        "Red" => Some(Self::Red),
-                        "Green" => Some(Self::Green),
-                        "Blue" => Some(Self::Blue),
-                        _ => None,
+                        "Red" => ::core::option::Option::Some(Self::Red),
+                        "Green" => ::core::option::Option::Some(Self::Green),
+                        "Blue" => ::core::option::Option::Some(Self::Blue),
+                        _ => ::core::option::Option::None,
                     }
                 }
             }
@@ -615,19 +651,19 @@ pub mod daml_nested_test {
                 impl ::daml_type_rep::lapi_access::LapiAccess for Address {
                     fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                         ::ledger_api::v2::Value {
-                            sum: Some(
+                            sum: ::core::option::Option::Some(
                                 ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                                    record_id: None,
-                                    fields: vec![
+                                    record_id: ::core::option::Option::None,
+                                    fields: ::std::vec![
                                         ::ledger_api::v2::RecordField { label : "street"
                                         .to_string(), value :
-                                        Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                         self.street)), }, ::ledger_api::v2::RecordField { label :
                                         "city".to_string(), value :
-                                        Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                         self.city)), }, ::ledger_api::v2::RecordField { label :
                                         "zip".to_string(), value :
-                                        Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                         self.zip)), },
                                     ],
                                 }),
@@ -635,12 +671,15 @@ pub mod daml_nested_test {
                         }
                     }
                     #[allow(unused_variables)]
-                    fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                        let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
-                        else {
-                            return None;
+                    fn from_lapi_value(
+                        value: &::ledger_api::v2::Value,
+                    ) -> ::core::option::Option<Self> {
+                        let ::core::option::Option::Some(
+                            ::ledger_api::v2::value::Sum::Record(rec),
+                        ) = &value.sum else {
+                            return ::core::option::Option::None;
                         };
-                        Some(Self {
+                        ::core::option::Option::Some(Self {
                             street: {
                                 let v = rec
                                     .fields
@@ -704,21 +743,24 @@ pub mod ghc_stdlib_da_internal_template {
                 impl ::daml_type_rep::lapi_access::LapiAccess for Archive {
                     fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
                         ::ledger_api::v2::Value {
-                            sum: Some(
+                            sum: ::core::option::Option::Some(
                                 ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
-                                    record_id: None,
-                                    fields: vec![],
+                                    record_id: ::core::option::Option::None,
+                                    fields: ::std::vec![],
                                 }),
                             ),
                         }
                     }
                     #[allow(unused_variables)]
-                    fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
-                        let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
-                        else {
-                            return None;
+                    fn from_lapi_value(
+                        value: &::ledger_api::v2::Value,
+                    ) -> ::core::option::Option<Self> {
+                        let ::core::option::Option::Some(
+                            ::ledger_api::v2::value::Sum::Record(rec),
+                        ) = &value.sum else {
+                            return ::core::option::Option::None;
                         };
-                        Some(Self {})
+                        ::core::option::Option::Some(Self {})
                     }
                 }
             }
