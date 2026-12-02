@@ -22,8 +22,9 @@ This project was split out of canton-event-graph-syncer (formerly rust-canton-to
 
 - Rust (the version is pinned in `rust-toolchain.toml`)
 - **[protoc](https://protobuf.dev/installation/)**, used by the build script
-- Network access on a clean build: `build.rs` downloads the Daml-LF protos for
-  the Canton version in `daml-sdk-version` (currently 3.7.1) and compiles them
+- The build needs no network for the Daml-LF protos: they are checked in under
+  `resources/protobuf`. `just update-protos` fetches them for the Canton
+  version in `daml-sdk-version` (needs [Nushell](https://www.nushell.sh/))
 - **Daml SDK** with `dpm`, only to build the example DARs for the tests
 - **[just](https://github.com/casey/just)** (optional)
 

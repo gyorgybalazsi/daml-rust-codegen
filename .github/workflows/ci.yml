@@ -24,8 +24,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # prost-build needs protoc; build.rs also downloads the Daml-LF protos
-      # for the version in daml-sdk-version when they don't match.
+      # prost-build needs protoc. The Daml-LF protos are checked in, so the
+      # build downloads nothing.
       - name: Install protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
 

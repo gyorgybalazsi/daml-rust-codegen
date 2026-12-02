@@ -7,6 +7,11 @@ default:
 codegen output +dars:
     cargo run --release -- --dar {{dars}} -o {{output}}
 
+# Fetch the Daml-LF protos for the Canton version in daml-sdk-version
+# (build.rs only compiles the checked-in ones)
+update-protos:
+    nu scripts/update-protos.nu
+
 # Build the example DARs the tests read (needs dpm on PATH)
 build-dars:
     cd _daml/daml-ticketoffer && dpm build --all
