@@ -199,7 +199,8 @@ async fn generated_code_works_against_a_live_ledger() {
         token_view(&original)
     );
 
-    // With only an interface filter, there are views but no create arguments.
+    // With only an interface filter, Canton still sends the create
+    // arguments, so the template decodes too.
     let acs = ledger
         .active_contracts(&owner, vec![Asset::cumulative_filter(true, false)])
         .await
@@ -212,10 +213,7 @@ async fn generated_code_works_against_a_live_ledger() {
         Asset::from_created_event(event).unwrap().view,
         token_view(&original)
     );
-    assert_eq!(
-        Token::try_from_created_event(event).unwrap_err(),
-        DecodeError::MissingCreateArguments
-    );
+    assert_eq!(Token::from_created_event(event).unwrap().data, original);
 
     // A nonconsuming template choice with a variant result.
     let tx = ledger
