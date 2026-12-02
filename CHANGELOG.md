@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `Codegen`, a library entry point for build scripts:
+  `Codegen::new().dar(path).build_script("model.rs")` writes to `OUT_DIR` and
+  reruns when a DAR changes; `generate` and `write_to` serve other callers.
+  The command-line tool is behind the default `cli` feature, so a build
+  dependency with `default-features = false` doesn't pull in `clap`.
+- `just codegen-project <dir> <output>` (Nushell) builds a Daml project with
+  `dpm` and generates code for all its DARs in one run.
+- README: `cargo install` instructions, and why all DARs a crate uses belong
+  in one run (shared packages generated twice are distinct Rust types).
 - Submitting commands with typed results. `Template::create`,
   `Template::create_and_exercise` and `ContractId::exercise` return an
   `Update<R>` whose `result(&tx)` decodes the new contract ID or the choice's

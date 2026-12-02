@@ -7,6 +7,11 @@ default:
 codegen output +dars:
     cargo run --release -- --dar {{dars}} -o {{output}}
 
+# Build a Daml project with dpm and generate code for all its DARs in one run
+# Usage: just codegen-project path/to/daml-project output.rs
+codegen-project project output:
+    nu scripts/codegen-project.nu {{project}} {{output}}
+
 # Build the example DARs the tests read (needs dpm on PATH)
 build-dars:
     cd _daml/daml-ticketoffer && dpm build --all

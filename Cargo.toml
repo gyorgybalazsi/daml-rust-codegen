@@ -19,8 +19,7 @@ quote = "1.0.40"
 syn = "3.0.10"
 prettyplease = "0.3.0"
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-clap = { version = "4.5.40", features = ["derive"] }
+clap = { version = "4.5.40", features = ["derive"], optional = true }
 
 [build-dependencies]
 prost = { version = "0.14.6", features = ["derive"] }
@@ -28,7 +27,19 @@ prost-build = "0.14.6"
 prost-types = "0.14.6"
 zip = "9.6.0"
 
+[dev-dependencies]
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[[bin]]
+name = "daml-rust-codegen"
+path = "src/main.rs"
+required-features = ["cli"]
+
 [features]
+# The command-line tool. A build script that uses the library (Codegen)
+# can turn it off with default-features = false.
+default = ["cli"]
+cli = ["dep:clap"]
 no-generated = []
 
 [workspace]
