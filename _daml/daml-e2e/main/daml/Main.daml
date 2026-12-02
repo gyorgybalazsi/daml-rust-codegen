@@ -1,0 +1,84 @@
+-- Templates the end-to-end test (e2e/) creates, exercises and decodes on a
+-- live ledger. Token's fields cover every kind of Daml value the generated
+-- code decodes.
+module Main where
+
+import Asset
+import DA.Map (Map)
+import DA.TextMap (TextMap)
+
+data Status = Active | Frozen
+  deriving (Eq, Show)
+
+data Detail
+  = Amount Decimal
+  | Memo Text
+  | Range { low : Int, high : Int }
+  deriving (Eq, Show)
+
+template Token
+  with
+    issuer : Party
+    owner : Party
+    label : Text
+    quantity : Decimal
+    price : Numeric 2
+    tags : [Text]
+    note : Optional Text
+    status : Status
+    detail : Detail
+    count : Int
+    flag : Bool
+    issuedAt : Time
+    due : Date
+    attributes : TextMap Text
+    scores : Map Text Int
+  where
+    signatory issuer
+    observer owner
+
+    choice Split : (ContractId Token, ContractId Token)
+      with
+        splitQuantity : Decimal
+      controller owner
+      do
+        assertMsg "the split quantity must be between 0 and the quantity"
+          (splitQuantity > 0.0 && splitQuantity < quantity)
+        part1 <- create this with quantity = splitQuantity
+        part2 <- create this with quantity = quantity - splitQuantity
+        pure (part1, part2)
+
+    nonconsuming choice Inspect : Detail
+      with
+        verbose : Bool
+      controller owner
+      do
+        pure detail
+
+    choice Freeze : ContractId Token
+      controller issuer
+      do
+        create this with status = Frozen
+
+    interface instance Asset for Token where
+      view = AssetView with
+        owner; label; quantity; tags; note
+        kind = Fungible
+      setLabel newLabel = toInterfaceContractId @Asset <$> create this with label = newLabel
+
+template Collectible
+  with
+    owner : Party
+    name : Text
+  where
+    signatory owner
+
+    interface instance Asset for Collectible where
+      view = AssetView with
+        owner
+        label = name
+        quantity = 1.0
+        kind = Unique
+        tags = []
+        note = None
+      setLabel newLabel = toInterfaceContractId @Asset <$> create this with name = newLabel

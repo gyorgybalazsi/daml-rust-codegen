@@ -1,0 +1,19 @@
+[package]
+name = "e2e"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "End-to-end test: the generated code for _daml/daml-e2e against a live Daml sandbox"
+
+[dependencies]
+ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
+daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
+daml-codegen-runtime = { path = "../runtime" }
+serde = { version = "1", features = ["derive"] }
+tonic = { version = "0.14", features = ["transport"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+anyhow = "1.0.98"
+zip = "9.6.0"
+
+[dev-dependencies]
+chrono = "0.4"

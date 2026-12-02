@@ -90,8 +90,8 @@ generated code only covers what the Ledger API can see.
 
 ## Example output
 
-`generated/` holds the output for the two example Daml projects in `_daml/`
-(`daml-ticketoffer` and `daml-nested-test`) and for two Splice token-standard
+`generated/` holds the output for the example Daml projects in `_daml/`
+(`daml-ticketoffer`, `daml-nested-test` and `daml-e2e`) and for two Splice token-standard
 DARs in `tests/fixtures/splice/`, which use interfaces. The tests regenerate
 these files, so a diff there after `just test` shows how a change affects the
 output. The `generated-check` crate compiles all of them; CI fails if the
@@ -106,6 +106,24 @@ just test          # builds the DARs with dpm, runs cargo test, compiles generat
 ```
 
 The Splice tests need no SDK: `cargo test splice`.
+
+The `e2e` crate runs the code generated from `_daml/daml-e2e` against a live
+ledger: it creates contracts, exercises template and interface choices, and
+decodes created events, interface views and choice results.
+`_daml/daml-e2e/test/daml/Test.daml` is the same scenario as a Daml script.
+One command runs both; it needs `dpm`, `just` and Nushell (`nu`):
+
+```
+just e2e           # builds the DARs, runs the Daml script, starts dpm sandbox,
+                   # runs the Rust test against it, and stops the sandbox
+```
+
+`just sandbox` and `just sandbox-stop` start and stop the sandbox alone (Ledger
+API on localhost:6865), for running `DAML_LEDGER_URL=http://localhost:6865
+cargo test -p e2e` by hand. Without `DAML_LEDGER_URL` the Rust test does
+nothing. It fails if `generated/e2e_structs.rs` names other package IDs than
+the DAR; `cargo test` at the root regenerates it. CI runs `just e2e` on every
+push.
 
 ## License
 

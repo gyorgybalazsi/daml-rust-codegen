@@ -322,8 +322,9 @@ pub enum DecodeError {
     MissingTemplateId,
     /// The event created a contract of another template.
     OtherTemplate(Identifier),
-    /// The event has no create arguments, e.g. because the subscription only
-    /// had an interface filter.
+    /// The event has no create arguments. Canton sends them even to
+    /// subscriptions with only an interface filter, so this usually means a
+    /// hand-built event.
     MissingCreateArguments,
     /// The event has no view for this interface: the subscription had no
     /// interface filter with views for it, or the contract doesn't implement it.

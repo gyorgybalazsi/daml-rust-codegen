@@ -57,6 +57,7 @@ jobs:
         run: |
           (cd _daml/daml-ticketoffer && dpm build --all)
           (cd _daml/daml-nested-test && dpm build --all)
+          (cd _daml/daml-e2e && dpm build --all)
 
       # The tests regenerate generated/*.rs from the DARs.
       - name: Test
@@ -67,8 +68,22 @@ jobs:
       - name: Generated code compiles
         run: cargo test -p generated-check --locked
 
+      # `just e2e` (scripts/tasks.nu) runs the end-to-end scenario twice: the
+      # Daml script on the in-memory ledger, and the Rust test in e2e/ against
+      # a dpm sandbox it starts and stops. It runs after `cargo test`, which
+      # regenerates generated/e2e_structs.rs from the fresh DAR.
+      - uses: extractions/setup-just@v3
+      - uses: hustcer/setup-nu@v3
+        with:
+          version: "*"
+
+      - name: End-to-end test (just e2e)
+        run: just e2e
+
+      # `git add -N` makes newly generated files show up in the diff too.
       - name: Generated code is up to date
         run: |
+          git add -N generated/
           if ! git diff --exit-code -- generated/; then
             echo "::error::generated/ is out of date; run 'just test' and commit the result"
             exit 1

@@ -1,0 +1,114 @@
+-- The same scenario as the Rust end-to-end test (e2e/tests/sandbox.rs),
+-- written as a Daml script. Run it with `dpm test` in this directory.
+module Test where
+
+import Daml.Script
+import DA.Assert ((===))
+import DA.Date (Month(..), date)
+import DA.List (sort)
+import DA.Optional (fromSome)
+import DA.Time (addRelTime, microseconds, time)
+import qualified DA.Map as Map
+import qualified DA.TextMap as TextMap
+
+import Asset
+import Main
+
+token : Party -> Party -> Token
+token issuer owner = Token with
+  issuer
+  owner
+  label = "gold"
+  quantity = 1234567890.0123456789
+  price = 12.34
+  tags = ["shiny", "heavy"]
+  note = Some "handle with care"
+  status = Active
+  detail = Range with low = -5; high = 9223372036854775807
+  count = 42
+  flag = True
+  issuedAt = addRelTime (time (date 2023 Nov 14) 22 13 20) (microseconds 123456)
+  due = date 2027 Jan 31
+  attributes = TextMap.fromList [("colour", "yellow"), ("origin", "Ural")]
+  scores = Map.fromList [("a", 1), ("b", -2)]
+
+-- The Asset view the Token interface instance computes.
+tokenView : Token -> AssetView
+tokenView t = AssetView with
+  owner = t.owner
+  label = t.label
+  quantity = t.quantity
+  kind = Fungible
+  tags = t.tags
+  note = t.note
+
+e2e : Script ()
+e2e = do
+  issuer <- allocateParty "issuer"
+  owner <- allocateParty "owner"
+  let original = token issuer owner
+
+  -- Create: the contract and its interface view, as the owner sees them.
+  tokenId <- submit issuer do createCmd original
+  stored <- fromSome <$> queryContractId owner tokenId
+  stored === original
+  view <- fromSome <$> queryInterfaceContractId owner (toInterfaceContractId @Asset tokenId)
+  view === tokenView original
+
+  -- A nonconsuming template choice with a variant result.
+  detail <- submit owner do exerciseCmd tokenId Inspect with verbose = True
+  detail === original.detail
+
+  -- A nonconsuming interface choice, exercised through the interface ID.
+  description <- submit owner do
+    exerciseCmd (toInterfaceContractId @Asset tokenId) Describe with prefix = "this is "
+  description === "this is gold"
+
+  -- A consuming template choice that returns a tuple of contract IDs.
+  (small, rest) <- submit owner do
+    exerciseCmd tokenId Split with splitQuantity = 0.0000000001
+  smallToken <- fromSome <$> queryContractId owner small
+  restToken <- fromSome <$> queryContractId owner rest
+  smallToken.quantity === 0.0000000001
+  restToken.quantity === 1234567890.0123456788
+
+  -- A consuming interface choice that returns an interface contract ID.
+  relabelledId <- submit owner do
+    exerciseCmd (toInterfaceContractId @Asset small) Relabel with newLabel = "silver"
+  relabelled <- fromSome <$> queryContractId owner (fromInterfaceContractId @Token relabelledId)
+  relabelled.label === "silver"
+  relabelled.quantity === 0.0000000001
+
+  -- A choice without arguments, by the issuer.
+  frozenId <- submit issuer do
+    exerciseCmd (fromInterfaceContractId @Token relabelledId) Freeze
+  frozen <- fromSome <$> queryContractId owner frozenId
+  frozen.status === Frozen
+
+  -- Create-and-exercise, with other variant constructors. The owner alone
+  -- can't create a token (the issuer signs it).
+  let memo = original with
+        detail = Memo "a memo"
+        note = None
+        tags = []
+        attributes = TextMap.empty
+        scores = Map.empty
+  submitMustFail owner do createAndExerciseCmd memo Inspect with verbose = False
+  submit issuer do createAndExerciseCmd memo Archive
+
+  -- A second template implementing the interface, archived through it.
+  let collectible = Collectible with owner; name = "stamp"
+  collectibleId <- submit owner do createCmd collectible
+  stamp <- fromSome <$> queryContractId owner collectibleId
+  stamp === collectible
+  stampView <- fromSome <$> queryInterfaceContractId owner (toInterfaceContractId @Asset collectibleId)
+  stampView.kind === Unique
+  stampView.quantity === 1.0
+  stampView.note === None
+  submit owner do exerciseCmd (toInterfaceContractId @Asset collectibleId) Archive
+
+  -- What's left: the split remainder and the frozen token.
+  assets <- queryInterface @Asset owner
+  sort [(fromSome v).label | (_, v) <- assets] === ["gold", "silver"]
+  [cid | (cid, v) <- assets, (fromSome v).label == "silver"]
+    === [toInterfaceContractId @Asset frozenId]

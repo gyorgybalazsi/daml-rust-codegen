@@ -1,0 +1,35 @@
+-- The interface the end-to-end test (e2e/) exercises on a live ledger. It is
+-- in its own package, as Daml recommends for interfaces.
+module Asset where
+
+data Kind = Fungible | Unique
+  deriving (Eq, Show)
+
+data AssetView = AssetView
+  with
+    owner : Party
+    label : Text
+    quantity : Decimal
+    kind : Kind
+    tags : [Text]
+    note : Optional Text
+  deriving (Eq, Show)
+
+interface Asset where
+  viewtype AssetView
+
+  setLabel : Text -> Update (ContractId Asset)
+
+  nonconsuming choice Describe : Text
+    with
+      prefix : Text
+    controller (view this).owner
+    do
+      pure (prefix <> (view this).label)
+
+  choice Relabel : ContractId Asset
+    with
+      newLabel : Text
+    controller (view this).owner
+    do
+      setLabel this newLabel
