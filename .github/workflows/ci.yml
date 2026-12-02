@@ -1,5 +1,9 @@
 name: CI
 
+# A pull request that touches only Markdown files runs no build: the `changes`
+# job finds the changed files and the build job is skipped. Unlike a `paths`
+# filter on the trigger, this still reports the required check, because GitHub
+# counts a job skipped by its `if` as passed. Pushes to main always build.
 on:
   pull_request:
   push:
@@ -17,8 +21,42 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  changes:
+    name: changed files
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Look for changes outside Markdown
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          other=$(git diff --name-only "$BASE...$HEAD" | grep -v '\.md$' || true)
+          if [ -n "$other" ]; then
+            echo "$other"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only Markdown files changed; skipping the build."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-test:
     name: build / test / clippy / fmt
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
