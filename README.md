@@ -40,8 +40,8 @@ To use the output, add the crates it depends on to your project:
 
 ```toml
 [dependencies]
-ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
-daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
+ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
+daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
 daml-codegen-runtime = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen" }
 serde = { version = "1", features = ["derive"] }
 ```

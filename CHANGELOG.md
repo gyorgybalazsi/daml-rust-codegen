@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changes the generated field types.
 
 ### Fixed
+- Numeric fields decode exactly: the generated code now uses `daml-type-rep`
+  0.2.1, which no longer goes through `f64` (users should depend on
+  `ledger-api` and `daml-type-rep` at `tag = "v0.2.1"`).
 - When the DARs contain several versions of a package, the newest version is
   generated (its fields, choices and package ID), with a warning. Before, the
   version with the smallest package ID won. Commands use the package name

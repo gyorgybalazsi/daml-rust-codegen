@@ -108,3 +108,13 @@ fn types_named_like_prelude_items_round_trip() {
     let encoded = value.to_lapi_value();
     assert_eq!(Box::from_lapi_value(&encoded), Some(value));
 }
+
+#[test]
+fn numeric_fields_decode_exactly() {
+    // f64 can't hold this; daml-type-rep 0.2.1 decodes it without loss.
+    let amount = "12345678901234567.0123456789";
+    let mut view = holding_view();
+    view.amount = amount.parse().unwrap();
+    let decoded = HoldingView::from_lapi_value(&view.to_lapi_value()).unwrap();
+    assert_eq!(decoded.amount.to_string(), amount);
+}
