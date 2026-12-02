@@ -120,6 +120,9 @@ DAML_LEDGER_URL=http://localhost:6865 cargo test -p e2e
 
 CI runs it against `dpm sandbox` on every push.
 
+`_daml/daml-e2e/test/daml/Test.daml` is the same scenario as a Daml script
+(`cd _daml/daml-e2e/test && dpm test`), which CI runs as well.
+
 ## License
 
 Licensed under either of

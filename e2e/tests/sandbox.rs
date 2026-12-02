@@ -1,4 +1,5 @@
-//! Runs the code generated from `_daml/daml-e2e` against a live ledger:
+//! Runs the code generated from `_daml/daml-e2e` against a live ledger
+//! (`_daml/daml-e2e/test/daml/Test.daml` is the same scenario in Daml Script):
 //! creates contracts, exercises template and interface choices, and decodes
 //! created events, interface views and choice results.
 //!

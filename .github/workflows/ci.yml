@@ -59,6 +59,11 @@ jobs:
           (cd _daml/daml-nested-test && dpm build --all)
           (cd _daml/daml-e2e && dpm build --all)
 
+      # The Daml script version of the end-to-end test, on the in-memory ledger.
+      - name: Daml script end-to-end test
+        working-directory: _daml/daml-e2e/test
+        run: dpm test
+
       # The tests regenerate generated/*.rs from the DARs.
       - name: Test
         run: cargo test --locked
