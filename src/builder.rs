@@ -1,13 +1,11 @@
 //! Running the codegen from a build script.
 //!
 //! ```no_run
-//! // build.rs
-//! fn main() {
-//!     daml_rust_codegen::Codegen::new()
-//!         .dar("daml/.daml/dist/my-model-1.0.0.dar")
-//!         .build_script("daml_model.rs")
-//!         .expect("generating Rust code from the DARs");
-//! }
+//! // In build.rs's main:
+//! daml_rust_codegen::Codegen::new()
+//!     .dar("daml/.daml/dist/my-model-1.0.0.dar")
+//!     .build_script("daml_model.rs")
+//!     .expect("generating Rust code from the DARs");
 //! ```
 //!
 //! ```ignore
