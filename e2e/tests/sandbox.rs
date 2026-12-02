@@ -3,13 +3,10 @@
 //! creates contracts, exercises template and interface choices, and decodes
 //! created events, interface views and choice results.
 //!
-//! Needs a running ledger, so it only runs when `DAML_LEDGER_URL` is set:
-//!
-//! ```sh
-//! (cd _daml/daml-e2e && dpm build --all)
-//! dpm sandbox &                     # Ledger API on localhost:6865
-//! DAML_LEDGER_URL=http://localhost:6865 cargo test -p e2e
-//! ```
+//! `just e2e` runs it: it builds the DAR, starts `dpm sandbox`, runs this
+//! test against it with `DAML_LEDGER_URL` set, and stops the sandbox. Without
+//! `DAML_LEDGER_URL` the test does nothing, so `cargo test --workspace` passes
+//! on machines without the Daml SDK.
 
 use daml_codegen_runtime::{Choice, ContractId, DecodeError, HasTypeId, Interface, Template};
 use daml_type_rep::built_in_types::*;
@@ -20,29 +17,33 @@ use e2e::generated::daml_e2e::main::{
 };
 use e2e::generated::daml_e2e_interfaces::asset::{Asset, AssetView, Describe, Kind, Relabel};
 use e2e::generated::ghc_stdlib_da_internal_template::da::internal::template::Archive;
+use e2e::setup;
 use ledger_api::v2::command::Command as Cmd;
 use ledger_api::v2::event::Event;
 use ledger_api::v2::{Command, CreatedEvent, CumulativeFilter, ExercisedEvent, Transaction, Value};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-const DAR: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../_daml/daml-e2e/main/.daml/dist/daml-e2e-1.0.0.dar"
-);
-
-/// Connects to the ledger in `DAML_LEDGER_URL` and uploads the DAR, or
-/// returns `None` (and the test passes without doing anything) when the
-/// variable isn't set.
+/// Checks the generated code against the DAR, connects to the ledger in
+/// `DAML_LEDGER_URL` and uploads the DAR. Returns `None`, and the test passes
+/// without doing anything, when the variable isn't set.
 async fn ledger() -> Option<Ledger> {
     let Ok(url) = std::env::var("DAML_LEDGER_URL") else {
-        eprintln!("DAML_LEDGER_URL is not set; skipping the end-to-end test");
+        eprintln!("DAML_LEDGER_URL is not set; skipping the end-to-end test (run `just e2e`)");
         return None;
     };
+    let dar = setup::dar_path();
+    setup::check_generated_package_id(&dar, "daml-e2e-1.0.0", Token::TYPE_ID.package_id)
+        .expect("the generated code is current");
+    setup::check_generated_package_id(&dar, "daml-e2e-interfaces-1.0.0", Asset::TYPE_ID.package_id)
+        .expect("the generated code is current");
     let ledger = Ledger::connect(&url, Duration::from_secs(120))
         .await
         .expect("connects to the ledger");
-    ledger.upload_dar(DAR).await.expect("uploads the DAR");
+    ledger
+        .upload_dar(dar.to_str().expect("a UTF-8 path"))
+        .await
+        .expect("uploads the DAR");
     Some(ledger)
 }
 

@@ -1,9 +1,10 @@
 //! End-to-end test support for the code generated from `_daml/daml-e2e`.
 //!
-//! [`generated`] is `generated/e2e_structs.rs`, and [`Ledger`] is a small
-//! Ledger API client: just enough to upload a DAR, allocate parties, submit
-//! commands and read active contracts. The test itself is in
-//! `tests/sandbox.rs`.
+//! [`generated`] is `generated/e2e_structs.rs`, [`setup`] finds the DAR and
+//! checks the generated code against it, and [`Ledger`] is a small Ledger API
+//! client: just enough to upload a DAR, allocate parties, submit commands and
+//! read active contracts. The test itself is in `tests/sandbox.rs`, and
+//! `just e2e` runs it against a `dpm sandbox` it starts and stops.
 
 use anyhow::{Context, Result, bail};
 use ledger_api::v2::admin::package_management_service_client::PackageManagementServiceClient;
@@ -21,6 +22,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tonic::transport::{Channel, Endpoint};
+
+pub mod setup;
 
 #[allow(clippy::all)]
 pub mod generated {

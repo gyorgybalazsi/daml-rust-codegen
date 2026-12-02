@@ -59,11 +59,6 @@ jobs:
           (cd _daml/daml-nested-test && dpm build --all)
           (cd _daml/daml-e2e && dpm build --all)
 
-      # The Daml script version of the end-to-end test, on the in-memory ledger.
-      - name: Daml script end-to-end test
-        working-directory: _daml/daml-e2e/test
-        run: dpm test
-
       # The tests regenerate generated/*.rs from the DARs.
       - name: Test
         run: cargo test --locked
@@ -73,40 +68,17 @@ jobs:
       - name: Generated code compiles
         run: cargo test -p generated-check --locked
 
-      # Starts the Canton sandbox now, so it boots while nothing else needs
-      # the CPU much; the end-to-end test waits for it to be ready.
-      - name: Start Daml sandbox
-        working-directory: _daml/daml-e2e/main
-        run: |
-          # Canton refuses to start when CI is set unless a protocol
-          # version is pinned; the sandbox picks its own outside CI.
-          nohup env -u CI dpm sandbox > "$RUNNER_TEMP/sandbox.log" 2>&1 &
-          pid=$!
-          for _ in $(seq 1 180); do
-            if grep -q "Canton sandbox is ready" "$RUNNER_TEMP/sandbox.log"; then
-              exit 0
-            fi
-            if ! kill -0 "$pid" 2>/dev/null; then
-              echo "::error::the sandbox exited"
-              cat "$RUNNER_TEMP/sandbox.log"
-              exit 1
-            fi
-            sleep 1
-          done
-          echo "::error::the sandbox did not start in 3 minutes"
-          cat "$RUNNER_TEMP/sandbox.log"
-          exit 1
+      # `just e2e` (scripts/tasks.nu) runs the end-to-end scenario twice: the
+      # Daml script on the in-memory ledger, and the Rust test in e2e/ against
+      # a dpm sandbox it starts and stops. It runs after `cargo test`, which
+      # regenerates generated/e2e_structs.rs from the fresh DAR.
+      - uses: extractions/setup-just@v3
+      - uses: hustcer/setup-nu@v3
+        with:
+          version: "*"
 
-      # Creates contracts, exercises template and interface choices and
-      # decodes events with the code generated from _daml/daml-e2e.
-      - name: End-to-end test against the sandbox
-        env:
-          DAML_LEDGER_URL: http://localhost:6865
-        run: cargo test -p e2e --locked -- --nocapture
-
-      - name: Sandbox log
-        if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/sandbox.log" || true
+      - name: End-to-end test (just e2e)
+        run: just e2e
 
       # `git add -N` makes newly generated files show up in the diff too.
       - name: Generated code is up to date

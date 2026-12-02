@@ -109,19 +109,21 @@ The Splice tests need no SDK: `cargo test splice`.
 
 The `e2e` crate runs the code generated from `_daml/daml-e2e` against a live
 ledger: it creates contracts, exercises template and interface choices, and
-decodes created events, interface views and choice results. It does nothing
-unless `DAML_LEDGER_URL` is set:
+decodes created events, interface views and choice results.
+`_daml/daml-e2e/test/daml/Test.daml` is the same scenario as a Daml script.
+One command runs both; it needs `dpm`, `just` and Nushell (`nu`):
 
 ```
-just build-dars
-dpm sandbox &      # Ledger API on localhost:6865; wait for "Canton sandbox is ready"
-DAML_LEDGER_URL=http://localhost:6865 cargo test -p e2e
+just e2e           # builds the DARs, runs the Daml script, starts dpm sandbox,
+                   # runs the Rust test against it, and stops the sandbox
 ```
 
-CI runs it against `dpm sandbox` on every push.
-
-`_daml/daml-e2e/test/daml/Test.daml` is the same scenario as a Daml script
-(`cd _daml/daml-e2e/test && dpm test`), which CI runs as well.
+`just sandbox` and `just sandbox-stop` start and stop the sandbox alone (Ledger
+API on localhost:6865), for running `DAML_LEDGER_URL=http://localhost:6865
+cargo test -p e2e` by hand. Without `DAML_LEDGER_URL` the Rust test does
+nothing. It fails if `generated/e2e_structs.rs` names other package IDs than
+the DAR; `cargo test` at the root regenerates it. CI runs `just e2e` on every
+push.
 
 ## License
 
