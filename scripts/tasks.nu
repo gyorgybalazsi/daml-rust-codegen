@@ -66,7 +66,7 @@ def "main sandbox" [
     # The one job Nushell can't do: start a process that outlives it. `sh` only
     # backgrounds it and writes its pid.
     cd ($e2e_project | path join main)
-    (^sh -c 'log=$0; pid_file=$1; shift 2; "$@" < /dev/null > "$log" 2>&1 & echo $! > "$pid_file"'
+    (^sh -c 'log=$0; pid_file=$1; shift; "$@" < /dev/null > "$log" 2>&1 & echo $! > "$pid_file"'
         $log $pid_file env -u CI dpm sandbox)
     let pid = (open --raw $pid_file | str trim | into int)
     print $"Waiting for dpm sandbox \(pid ($pid)\); its output goes to ($log)"
