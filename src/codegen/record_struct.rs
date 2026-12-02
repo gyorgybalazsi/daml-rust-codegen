@@ -1,6 +1,9 @@
 use crate::daml_custom_data_type_reps::record::{
     DamlEnumRep, DamlRecordRep, DamlTypeAliasRep, DamlVariantRep,
 };
+use crate::daml_custom_data_type_reps::template::{
+    ChoiceRep, DamlInterfaceRep, TemplateInfo, TypeIdRep, interface_rep, template_info,
+};
 use crate::lf_protobuf::com::daml::daml_lf_2::{Package, def_data_type::DataCons};
 use crate::resolve_type::{
     ResolvedType, TypeResolutionContext, package_imports, package_name_from_package,
@@ -21,6 +24,7 @@ struct ModuleTree {
     variants: Vec<DamlVariantRep>,
     enums: Vec<DamlEnumRep>,
     type_aliases: Vec<DamlTypeAliasRep>,
+    interfaces: Vec<DamlInterfaceRep>,
 }
 
 impl ModuleTree {
@@ -31,7 +35,13 @@ impl ModuleTree {
             variants: Vec::new(),
             enums: Vec::new(),
             type_aliases: Vec::new(),
+            interfaces: Vec::new(),
         }
+    }
+
+    fn insert_interface(&mut self, interface: DamlInterfaceRep) {
+        let path = interface.module_path.clone();
+        self.node_at_path(&path).interfaces.push(interface);
     }
 
     fn node_at_path(&mut self, path: &[String]) -> &mut ModuleTree {
@@ -70,6 +80,7 @@ impl ModuleTree {
             || !self.variants.is_empty()
             || !self.enums.is_empty()
             || !self.type_aliases.is_empty()
+            || !self.interfaces.is_empty()
     }
 
     fn to_token_stream(&self, current_path: &[String]) -> TokenStream {
@@ -100,6 +111,10 @@ impl ModuleTree {
 
         for alias in &self.type_aliases {
             tokens.extend(generate_type_alias(alias, current_path));
+        }
+
+        for interface in &self.interfaces {
+            tokens.extend(generate_interface(interface, current_path));
         }
 
         for (name, child) in &self.children {
@@ -241,6 +256,12 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
         });
     }
 
+    let template_api = record
+        .template
+        .as_ref()
+        .map(|t| generate_template_api(&struct_name, t, current_module))
+        .unwrap_or_default();
+
     let create_args = if record.is_template {
         quote! {
             impl #impl_generics ::daml_type_rep::lapi_access::ToCreateArguments for #struct_name #ty_generics {
@@ -286,6 +307,118 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
         }
 
         #create_args
+
+        #template_api
+    }
+}
+
+// --- Templates, choices and interfaces ---
+
+fn type_id_tokens(id: &TypeIdRep) -> TokenStream {
+    let TypeIdRep {
+        package_id,
+        package_name,
+        package_version,
+        module_name,
+        entity_name,
+    } = id;
+    quote! {
+        ::daml_codegen_runtime::TypeId {
+            package_id: #package_id,
+            package_name: #package_name,
+            package_version: #package_version,
+            module_name: #module_name,
+            entity_name: #entity_name,
+        }
+    }
+}
+
+/// `pub const CHOICE_<Name>: Choice<Self, Arg, Ret>` for each choice, named
+/// after the Daml choice like the Java codegen's constants.
+fn choice_consts(choices: &[ChoiceRep], current_module: &[String]) -> Vec<TokenStream> {
+    choices
+        .iter()
+        .map(|c| {
+            let const_ident = sanitize_ident(&format!("CHOICE_{}", c.name));
+            let name = &c.name;
+            let consuming = c.consuming;
+            let arg = c.arg.to_token_stream(current_module);
+            let ret = c.ret.to_token_stream(current_module);
+            let doc = format!(
+                "The `{}` choice ({}).",
+                name,
+                if consuming {
+                    "consuming"
+                } else {
+                    "non-consuming"
+                }
+            );
+            quote! {
+                #[doc = #doc]
+                #[allow(non_upper_case_globals)]
+                pub const #const_ident: ::daml_codegen_runtime::Choice<Self, #arg, #ret> =
+                    ::daml_codegen_runtime::Choice::new(#name, #consuming);
+            }
+        })
+        .collect()
+}
+
+fn generate_template_api(
+    struct_name: &Ident,
+    template: &TemplateInfo,
+    current_module: &[String],
+) -> TokenStream {
+    let type_id = type_id_tokens(&template.type_id);
+    let consts = choice_consts(&template.choices, current_module);
+    let implements: Vec<TokenStream> = template
+        .implements
+        .iter()
+        .map(|i| {
+            let iface = i.to_token_stream(current_module);
+            quote!(impl ::daml_codegen_runtime::Implements<#iface> for #struct_name {})
+        })
+        .collect();
+    quote! {
+        impl ::daml_codegen_runtime::HasTypeId for #struct_name {
+            const TYPE_ID: ::daml_codegen_runtime::TypeId = #type_id;
+        }
+
+        impl ::daml_codegen_runtime::Template for #struct_name {}
+
+        impl #struct_name {
+            #(#consts)*
+        }
+
+        #(#implements)*
+    }
+}
+
+fn generate_interface(interface: &DamlInterfaceRep, current_module: &[String]) -> TokenStream {
+    let name = sanitize_ident(&interface.name);
+    let type_id = type_id_tokens(&interface.type_id);
+    let view = interface.view.to_token_stream(current_module);
+    let consts = choice_consts(&interface.choices, current_module);
+    let doc = format!(
+        "The Daml interface `{}`. It has no values: hold it as a \
+         `ContractId<{}>` or read its view (`{}`).",
+        interface.name, interface.name, interface.view.type_name
+    );
+    quote! {
+        #[doc = #doc]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        pub enum #name {}
+
+        impl ::daml_codegen_runtime::HasTypeId for #name {
+            const TYPE_ID: ::daml_codegen_runtime::TypeId = #type_id;
+        }
+
+        impl ::daml_codegen_runtime::Interface for #name {
+            type View = #view;
+        }
+
+        impl #name {
+            #(#consts)*
+        }
     }
 }
 
@@ -613,6 +746,14 @@ struct Collected {
     variants: Vec<(DamlVariantRep, bool)>,
     enums: Vec<(DamlEnumRep, bool)>,
     aliases: Vec<(DamlTypeAliasRep, bool)>,
+    interfaces: Vec<(DamlInterfaceRep, bool)>,
+}
+
+fn collect_choice_refs(choices: &[ChoiceRep], out: &mut Vec<TypeKey>) {
+    for c in choices {
+        collect_refs(&c.arg, out);
+        collect_refs(&c.ret, out);
+    }
 }
 
 impl Collected {
@@ -634,6 +775,10 @@ impl Collected {
             r.fields
                 .iter()
                 .for_each(|f| collect_refs(&f.resolved_type, &mut deps));
+            if let Some(t) = &r.template {
+                collect_choice_refs(&t.choices, &mut deps);
+                t.implements.iter().for_each(|i| collect_refs(i, &mut deps));
+            }
             note((r.module_path.clone(), r.record_name.clone()), deps, *sdk);
         }
         for (v, sdk) in &self.variants {
@@ -650,6 +795,12 @@ impl Collected {
             let mut deps = Vec::new();
             collect_refs(&a.target_type, &mut deps);
             note((a.module_path.clone(), a.alias_name.clone()), deps, *sdk);
+        }
+        for (i, sdk) in &self.interfaces {
+            let mut deps = Vec::new();
+            collect_refs(&i.view, &mut deps);
+            collect_choice_refs(&i.choices, &mut deps);
+            note((i.module_path.clone(), i.name.clone()), deps, *sdk);
         }
 
         let mut reached: HashSet<TypeKey> = HashSet::new();
@@ -684,6 +835,11 @@ impl Collected {
                 .aliases
                 .into_iter()
                 .filter(|(a, _)| keep((a.module_path.clone(), a.alias_name.clone())))
+                .collect(),
+            interfaces: self
+                .interfaces
+                .into_iter()
+                .filter(|(i, _)| keep((i.module_path.clone(), i.name.clone())))
                 .collect(),
         }
     }
@@ -734,17 +890,19 @@ pub fn generate_rust_code_string(dar_paths: &[&str]) -> Result<String> {
         };
 
         for module in &package.modules {
-            // Collect template payload type names for this module
             use crate::daml_custom_data_type_reps::record::resolve_interned_dotted_name;
-            let template_type_names: HashSet<String> = module
+            // Template payloads, with their IDs, choices and interfaces
+            let mut templates: HashMap<String, TemplateInfo> = module
                 .templates
                 .iter()
-                .filter_map(|t| {
-                    resolve_interned_dotted_name(t.tycon_interned_dname, package)
-                        .ok()
-                        .and_then(|segs| segs.last().cloned())
-                })
+                .filter_map(|t| template_info(t, module, package, pkg_id, &ctx).ok())
                 .collect();
+
+            for iface in &module.interfaces {
+                if let Ok(rep) = interface_rep(iface, module, package, pkg_id, &ctx) {
+                    collected.interfaces.push((rep, is_sdk));
+                }
+            }
 
             for ddt in &module.data_types {
                 // Only serializable types can appear on the ledger.
@@ -757,10 +915,15 @@ pub fn generate_rust_code_string(dar_paths: &[&str]) -> Result<String> {
                             .ok()
                             .and_then(|s| s.last().cloned())
                             .unwrap_or_default();
-                        let is_template = template_type_names.contains(&name);
-                        if let Ok(rep) =
-                            DamlRecordRep::try_from_record(ddt, module, package, &ctx, is_template)
-                        {
+                        let template = templates.remove(&name);
+                        if let Ok(mut rep) = DamlRecordRep::try_from_record(
+                            ddt,
+                            module,
+                            package,
+                            &ctx,
+                            template.is_some(),
+                        ) {
+                            rep.template = template;
                             collected.records.push((rep, is_sdk));
                         }
                     }
@@ -810,6 +973,9 @@ pub fn generate_rust_code_string(dar_paths: &[&str]) -> Result<String> {
     }
     for (a, _) in collected.aliases {
         tree.insert_type_alias(a);
+    }
+    for (i, _) in collected.interfaces {
+        tree.insert_interface(i);
     }
 
     let tokens = tree.to_token_stream(&[]);

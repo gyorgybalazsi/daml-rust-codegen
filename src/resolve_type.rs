@@ -1,5 +1,6 @@
 use crate::lf_protobuf::com::daml::daml_lf_2::{
-    BuiltinType, InternedDottedName, Package, Type, self_or_imported_package_id, r#type::Sum,
+    BuiltinType, InternedDottedName, Package, Type, TypeConId, self_or_imported_package_id,
+    r#type::Sum,
 };
 use crate::package::ParsedDar;
 use proc_macro2::{Ident, Span, TokenStream};
@@ -47,6 +48,10 @@ impl ResolvedType {
     }
 
     fn relative_rust_path(&self, current_module: &[String]) -> TokenStream {
+        if self.module_path.is_empty() && self.type_name == CONTRACT_ID {
+            return quote!(::daml_codegen_runtime::ContractId);
+        }
+
         let type_ident = sanitize_ident(&self.type_name);
 
         if self.module_path.is_empty() {
@@ -84,6 +89,10 @@ impl ResolvedType {
         path_tokens
     }
 }
+
+/// Marks Daml's `ContractId t`, generated as `daml_codegen_runtime::ContractId<T>`.
+/// Not a valid Daml type name, so it can't clash with a user type.
+pub const CONTRACT_ID: &str = "ContractId#";
 
 pub fn sanitize_ident(name: &str) -> Ident {
     let mut s = name.replace(|c: char| !c.is_ascii_alphanumeric(), "_");
@@ -142,7 +151,6 @@ const NON_GENERIC_BUILTINS: &[&str] = &[
     "DamlDecimal",
     "DamlParty",
     "DamlText",
-    "DamlContractId",
     "UnsupportedBuiltin",
 ];
 
@@ -186,8 +194,8 @@ fn map_builtin(builtin_type: BuiltinType) -> BuiltinMapping {
             accepts_type_args: false,
         },
         BuiltinType::ContractId => BuiltinMapping {
-            rust_name: "DamlContractId",
-            accepts_type_args: false,
+            rust_name: CONTRACT_ID,
+            accepts_type_args: true,
         },
         BuiltinType::Optional => BuiltinMapping {
             rust_name: "DamlOptional",
@@ -294,6 +302,38 @@ pub fn package_name_from_package(package: &Package) -> Option<String> {
         .cloned()
 }
 
+/// Resolves a reference to a data type, template or interface.
+pub fn resolve_tycon(tycon_id: &TypeConId, ctx: &TypeResolutionContext) -> ResolvedType {
+    let type_name_segments = resolve_dotted_name_from_index(
+        tycon_id.name_interned_dname,
+        ctx.interned_dotted_names,
+        ctx.interned_strings,
+    );
+    let type_name = type_name_segments
+        .last()
+        .cloned()
+        .unwrap_or_else(|| "_UnknownType".to_string());
+
+    let mut module_path = Vec::new();
+    if let Some(module_id) = &tycon_id.module {
+        let pkg_name = resolve_package_name_for_module_id(module_id, ctx);
+        module_path.push(pkg_name);
+        let mod_segments = resolve_dotted_name_from_index(
+            module_id.module_name_interned_dname,
+            ctx.interned_dotted_names,
+            ctx.interned_strings,
+        );
+        module_path.extend(mod_segments);
+    }
+
+    ResolvedType {
+        module_path,
+        type_name,
+        type_args: vec![],
+        boxed: false,
+    }
+}
+
 pub fn resolve_type(typ: &Type, ctx: &TypeResolutionContext) -> ResolvedType {
     if typ.sum.is_none() {
         // Prost proto3 limitation: scalar types in oneofs with value 0 decode as None.
@@ -340,36 +380,9 @@ pub fn resolve_type(typ: &Type, ctx: &TypeResolutionContext) -> ResolvedType {
         }
         Some(Sum::Con(con)) => {
             if let Some(tycon_id) = &con.tycon {
-                let type_name_segments = resolve_dotted_name_from_index(
-                    tycon_id.name_interned_dname,
-                    ctx.interned_dotted_names,
-                    ctx.interned_strings,
-                );
-                let type_name = type_name_segments
-                    .last()
-                    .cloned()
-                    .unwrap_or_else(|| "_UnknownType".to_string());
-
-                let mut module_path = Vec::new();
-                if let Some(module_id) = &tycon_id.module {
-                    let pkg_name = resolve_package_name_for_module_id(module_id, ctx);
-                    module_path.push(pkg_name);
-                    let mod_segments = resolve_dotted_name_from_index(
-                        module_id.module_name_interned_dname,
-                        ctx.interned_dotted_names,
-                        ctx.interned_strings,
-                    );
-                    module_path.extend(mod_segments);
-                }
-
-                let type_args = con.args.iter().map(|arg| resolve_type(arg, ctx)).collect();
-
-                ResolvedType {
-                    module_path,
-                    type_name,
-                    type_args,
-                    boxed: false,
-                }
+                let mut resolved = resolve_tycon(tycon_id, ctx);
+                resolved.type_args = con.args.iter().map(|arg| resolve_type(arg, ctx)).collect();
+                resolved
             } else {
                 ResolvedType::simple("_UnknownCon")
             }

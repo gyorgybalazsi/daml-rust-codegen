@@ -58,6 +58,44 @@ pub mod daml_stdlib_da_time_types {
     }
 }
 #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+pub mod ghc_stdlib_da_internal_template {
+    #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+    pub mod da {
+        #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+        pub mod internal {
+            #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+            pub mod template {
+                use daml_type_rep::built_in_types::*;
+                use daml_type_rep::lapi_access::LapiAccess as _;
+                use daml_type_rep::lapi_access::ToCreateArguments as _;
+                #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+                pub struct Archive {}
+                impl ::daml_type_rep::built_in_types::DamlValue for Archive {}
+                impl ::daml_type_rep::lapi_access::LapiAccess for Archive {
+                    fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
+                        ::ledger_api::v2::Value {
+                            sum: Some(
+                                ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    record_id: None,
+                                    fields: vec![],
+                                }),
+                            ),
+                        }
+                    }
+                    #[allow(unused_variables)]
+                    fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
+                        let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
+                        else {
+                            return None;
+                        };
+                        Some(Self {})
+                    }
+                }
+            }
+        }
+    }
+}
+#[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
 pub mod splice_api_token_allocation_request_v1 {
     #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
     pub mod splice {
@@ -296,6 +334,59 @@ pub mod splice_api_token_allocation_request_v1 {
                             })
                         }
                     }
+                    ///The Daml interface `AllocationRequest`. It has no values: hold it as a `ContractId<AllocationRequest>` or read its view (`AllocationRequestView`).
+                    #[derive(
+                        Debug,
+                        Clone,
+                        Copy,
+                        PartialEq,
+                        Eq,
+                        PartialOrd,
+                        Ord,
+                        serde::Serialize
+                    )]
+                    pub enum AllocationRequest {}
+                    impl ::daml_codegen_runtime::HasTypeId for AllocationRequest {
+                        const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                            package_id: "6fe848530b2404017c4a12874c956ad7d5c8a419ee9b040f96b5c13172d2e193",
+                            package_name: "splice-api-token-allocation-request-v1",
+                            package_version: "1.0.0",
+                            module_name: "Splice.Api.Token.AllocationRequestV1",
+                            entity_name: "AllocationRequest",
+                        };
+                    }
+                    impl ::daml_codegen_runtime::Interface for AllocationRequest {
+                        type View = AllocationRequestView;
+                    }
+                    impl AllocationRequest {
+                        ///The `AllocationRequest_Reject` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_AllocationRequest_Reject: ::daml_codegen_runtime::Choice<
+                            Self,
+                            AllocationRequest_Reject,
+                            super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::ChoiceExecutionMetadata,
+                        > = ::daml_codegen_runtime::Choice::new(
+                            "AllocationRequest_Reject",
+                            true,
+                        );
+                        ///The `AllocationRequest_Withdraw` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_AllocationRequest_Withdraw: ::daml_codegen_runtime::Choice<
+                            Self,
+                            AllocationRequest_Withdraw,
+                            super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::ChoiceExecutionMetadata,
+                        > = ::daml_codegen_runtime::Choice::new(
+                            "AllocationRequest_Withdraw",
+                            true,
+                        );
+                        ///The `Archive` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                            Self,
+                            super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                            DamlUnit,
+                        > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                    }
                 }
             }
         }
@@ -325,7 +416,11 @@ pub mod splice_api_token_allocation_v1 {
                     )]
                     pub struct Allocation_WithdrawResult {
                         #[serde(rename = "senderHoldingCids")]
-                        pub sender_holding_cids: DamlList<DamlContractId>,
+                        pub sender_holding_cids: DamlList<
+                            ::daml_codegen_runtime::ContractId<
+                                super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                            >,
+                        >,
                         pub meta: super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata,
                     }
                     impl ::daml_type_rep::built_in_types::DamlValue
@@ -369,7 +464,9 @@ pub mod splice_api_token_allocation_v1 {
                                         })
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlList<
-                                        DamlContractId,
+                                        ::daml_codegen_runtime::ContractId<
+                                            super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                                        >,
                                     > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
@@ -401,7 +498,11 @@ pub mod splice_api_token_allocation_v1 {
                     )]
                     pub struct Allocation_CancelResult {
                         #[serde(rename = "senderHoldingCids")]
-                        pub sender_holding_cids: DamlList<DamlContractId>,
+                        pub sender_holding_cids: DamlList<
+                            ::daml_codegen_runtime::ContractId<
+                                super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                            >,
+                        >,
                         pub meta: super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata,
                     }
                     impl ::daml_type_rep::built_in_types::DamlValue
@@ -445,7 +546,9 @@ pub mod splice_api_token_allocation_v1 {
                                         })
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlList<
-                                        DamlContractId,
+                                        ::daml_codegen_runtime::ContractId<
+                                            super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                                        >,
                                     > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
@@ -477,9 +580,17 @@ pub mod splice_api_token_allocation_v1 {
                     )]
                     pub struct Allocation_ExecuteTransferResult {
                         #[serde(rename = "senderHoldingCids")]
-                        pub sender_holding_cids: DamlList<DamlContractId>,
+                        pub sender_holding_cids: DamlList<
+                            ::daml_codegen_runtime::ContractId<
+                                super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                            >,
+                        >,
                         #[serde(rename = "receiverHoldingCids")]
-                        pub receiver_holding_cids: DamlList<DamlContractId>,
+                        pub receiver_holding_cids: DamlList<
+                            ::daml_codegen_runtime::ContractId<
+                                super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                            >,
+                        >,
                         pub meta: super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata,
                     }
                     impl ::daml_type_rep::built_in_types::DamlValue
@@ -527,7 +638,9 @@ pub mod splice_api_token_allocation_v1 {
                                         })
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlList<
-                                        DamlContractId,
+                                        ::daml_codegen_runtime::ContractId<
+                                            super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                                        >,
                                     > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
@@ -542,7 +655,9 @@ pub mod splice_api_token_allocation_v1 {
                                         })
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlList<
-                                        DamlContractId,
+                                        ::daml_codegen_runtime::ContractId<
+                                            super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                                        >,
                                     > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
@@ -745,7 +860,11 @@ pub mod splice_api_token_allocation_v1 {
                     pub struct AllocationView {
                         pub allocation: AllocationSpecification,
                         #[serde(rename = "holdingCids")]
-                        pub holding_cids: DamlList<DamlContractId>,
+                        pub holding_cids: DamlList<
+                            ::daml_codegen_runtime::ContractId<
+                                super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                            >,
+                        >,
                         pub meta: super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata,
                     }
                     impl ::daml_type_rep::built_in_types::DamlValue for AllocationView {}
@@ -803,7 +922,9 @@ pub mod splice_api_token_allocation_v1 {
                                         })
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlList<
-                                        DamlContractId,
+                                        ::daml_codegen_runtime::ContractId<
+                                            super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                                        >,
                                     > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
@@ -1193,7 +1314,11 @@ pub mod splice_api_token_allocation_v1 {
                     )]
                     pub struct Reference {
                         pub id: DamlText,
-                        pub cid: DamlOptional<DamlContractId>,
+                        pub cid: DamlOptional<
+                            ::daml_codegen_runtime::ContractId<
+                                super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::AnyContract,
+                            >,
+                        >,
                     }
                     impl ::daml_type_rep::built_in_types::DamlValue for Reference {}
                     impl ::daml_type_rep::lapi_access::LapiAccess for Reference {
@@ -1248,7 +1373,9 @@ pub mod splice_api_token_allocation_v1 {
                                 {
                                     Some(v) => {
                                         <DamlOptional<
-                                            DamlContractId,
+                                            ::daml_codegen_runtime::ContractId<
+                                                super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::AnyContract,
+                                            >,
                                         > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                             v,
                                         )?
@@ -1257,6 +1384,69 @@ pub mod splice_api_token_allocation_v1 {
                                 },
                             })
                         }
+                    }
+                    ///The Daml interface `Allocation`. It has no values: hold it as a `ContractId<Allocation>` or read its view (`AllocationView`).
+                    #[derive(
+                        Debug,
+                        Clone,
+                        Copy,
+                        PartialEq,
+                        Eq,
+                        PartialOrd,
+                        Ord,
+                        serde::Serialize
+                    )]
+                    pub enum Allocation {}
+                    impl ::daml_codegen_runtime::HasTypeId for Allocation {
+                        const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                            package_id: "93c942ae2b4c2ba674fb152fe38473c507bda4e82b4e4c5da55a552a9d8cce1d",
+                            package_name: "splice-api-token-allocation-v1",
+                            package_version: "1.0.0",
+                            module_name: "Splice.Api.Token.AllocationV1",
+                            entity_name: "Allocation",
+                        };
+                    }
+                    impl ::daml_codegen_runtime::Interface for Allocation {
+                        type View = AllocationView;
+                    }
+                    impl Allocation {
+                        ///The `Allocation_Cancel` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Allocation_Cancel: ::daml_codegen_runtime::Choice<
+                            Self,
+                            Allocation_Cancel,
+                            Allocation_CancelResult,
+                        > = ::daml_codegen_runtime::Choice::new(
+                            "Allocation_Cancel",
+                            true,
+                        );
+                        ///The `Allocation_ExecuteTransfer` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Allocation_ExecuteTransfer: ::daml_codegen_runtime::Choice<
+                            Self,
+                            Allocation_ExecuteTransfer,
+                            Allocation_ExecuteTransferResult,
+                        > = ::daml_codegen_runtime::Choice::new(
+                            "Allocation_ExecuteTransfer",
+                            true,
+                        );
+                        ///The `Allocation_Withdraw` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Allocation_Withdraw: ::daml_codegen_runtime::Choice<
+                            Self,
+                            Allocation_Withdraw,
+                            Allocation_WithdrawResult,
+                        > = ::daml_codegen_runtime::Choice::new(
+                            "Allocation_Withdraw",
+                            true,
+                        );
+                        ///The `Archive` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                            Self,
+                            super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                            DamlUnit,
+                        > = ::daml_codegen_runtime::Choice::new("Archive", true);
                     }
                 }
             }
@@ -1601,6 +1791,39 @@ pub mod splice_api_token_holding_v1 {
                             })
                         }
                     }
+                    ///The Daml interface `Holding`. It has no values: hold it as a `ContractId<Holding>` or read its view (`HoldingView`).
+                    #[derive(
+                        Debug,
+                        Clone,
+                        Copy,
+                        PartialEq,
+                        Eq,
+                        PartialOrd,
+                        Ord,
+                        serde::Serialize
+                    )]
+                    pub enum Holding {}
+                    impl ::daml_codegen_runtime::HasTypeId for Holding {
+                        const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                            package_id: "718a0f77e505a8de22f188bd4c87fe74101274e9d4cb1bfac7d09aec7158d35b",
+                            package_name: "splice-api-token-holding-v1",
+                            package_version: "1.0.0",
+                            module_name: "Splice.Api.Token.HoldingV1",
+                            entity_name: "Holding",
+                        };
+                    }
+                    impl ::daml_codegen_runtime::Interface for Holding {
+                        type View = HoldingView;
+                    }
+                    impl Holding {
+                        ///The `Archive` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                            Self,
+                            super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                            DamlUnit,
+                        > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                    }
                 }
             }
         }
@@ -1911,7 +2134,7 @@ pub mod splice_api_token_metadata_v1 {
                             super::super::super::super::super::daml_stdlib_da_time_types::da::time::types::RelTime,
                         ),
                         AV_Party(DamlParty),
-                        AV_ContractId(DamlContractId),
+                        AV_ContractId(::daml_codegen_runtime::ContractId<AnyContract>),
                         AV_List(DamlList<AnyValue>),
                         AV_Map(DamlTextMap<AnyValue>),
                     }
@@ -2112,7 +2335,9 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     Some(
                                         Self::AV_ContractId(
-                                            <DamlContractId as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <::daml_codegen_runtime::ContractId<
+                                                AnyContract,
+                                            > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -2146,7 +2371,42 @@ pub mod splice_api_token_metadata_v1 {
                             }
                         }
                     }
-                    pub type AnyContractId = DamlContractId;
+                    pub type AnyContractId = ::daml_codegen_runtime::ContractId<
+                        AnyContract,
+                    >;
+                    ///The Daml interface `AnyContract`. It has no values: hold it as a `ContractId<AnyContract>` or read its view (`AnyContractView`).
+                    #[derive(
+                        Debug,
+                        Clone,
+                        Copy,
+                        PartialEq,
+                        Eq,
+                        PartialOrd,
+                        Ord,
+                        serde::Serialize
+                    )]
+                    pub enum AnyContract {}
+                    impl ::daml_codegen_runtime::HasTypeId for AnyContract {
+                        const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                            package_id: "4ded6b668cb3b64f7a88a30874cd41c75829f5e064b3fbbadf41ec7e8363354f",
+                            package_name: "splice-api-token-metadata-v1",
+                            package_version: "1.0.0",
+                            module_name: "Splice.Api.Token.MetadataV1",
+                            entity_name: "AnyContract",
+                        };
+                    }
+                    impl ::daml_codegen_runtime::Interface for AnyContract {
+                        type View = AnyContractView;
+                    }
+                    impl AnyContract {
+                        ///The `Archive` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                            Self,
+                            super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                            DamlUnit,
+                        > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                    }
                 }
             }
         }
@@ -2281,6 +2541,28 @@ pub mod splice_token_test_dummy_holding {
                                 }
                             }
                         }
+                        impl ::daml_codegen_runtime::HasTypeId for DummyHolding {
+                            const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                                package_id: "63f054c51dd2199c1711e9c7962a6dba43a9b71a6a21b05e482d8a5099e02eb2",
+                                package_name: "splice-token-test-dummy-holding",
+                                package_version: "0.0.6",
+                                module_name: "Splice.Api.Token.Test.DummyHolding",
+                                entity_name: "DummyHolding",
+                            };
+                        }
+                        impl ::daml_codegen_runtime::Template for DummyHolding {}
+                        impl DummyHolding {
+                            ///The `Archive` choice (consuming).
+                            #[allow(non_upper_case_globals)]
+                            pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                                Self,
+                                super::super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                                DamlUnit,
+                            > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                        }
+                        impl ::daml_codegen_runtime::Implements<
+                            super::super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                        > for DummyHolding {}
                     }
                     #[allow(
                         non_snake_case,
@@ -2422,6 +2704,31 @@ pub mod splice_token_test_dummy_holding {
                                 }
                             }
                         }
+                        impl ::daml_codegen_runtime::HasTypeId for DummyTwoInterfaces {
+                            const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                                package_id: "63f054c51dd2199c1711e9c7962a6dba43a9b71a6a21b05e482d8a5099e02eb2",
+                                package_name: "splice-token-test-dummy-holding",
+                                package_version: "0.0.6",
+                                module_name: "Splice.Api.Token.Test.DummyTwoInterfaces",
+                                entity_name: "DummyTwoInterfaces",
+                            };
+                        }
+                        impl ::daml_codegen_runtime::Template for DummyTwoInterfaces {}
+                        impl DummyTwoInterfaces {
+                            ///The `Archive` choice (consuming).
+                            #[allow(non_upper_case_globals)]
+                            pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                                Self,
+                                super::super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                                DamlUnit,
+                            > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                        }
+                        impl ::daml_codegen_runtime::Implements<
+                            super::super::super::super::super::super::splice_api_token_holding_v1::splice::api::token::holdingv1::Holding,
+                        > for DummyTwoInterfaces {}
+                        impl ::daml_codegen_runtime::Implements<
+                            super::super::super::super::super::super::splice_api_token_allocation_request_v1::splice::api::token::allocationrequestv1::AllocationRequest,
+                        > for DummyTwoInterfaces {}
                     }
                 }
             }

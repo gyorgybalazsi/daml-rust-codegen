@@ -4,13 +4,13 @@ Generates Rust types from Daml DAR packages: one struct per template and choice
 record, plus the nested records, variants, enums, type aliases, and generic
 types they use, laid out in modules that mirror the Daml packages and modules.
 
-The generated code targets the Canton Ledger API v2 and uses two crates from
-[canton-event-graph-syncer](https://github.com/gyorgybalazsi/canton-event-graph-syncer):
+The generated code targets the Canton Ledger API v2. It uses two crates from
+[canton-event-graph-syncer](https://github.com/gyorgybalazsi/canton-event-graph-syncer),
 `ledger-api` (gRPC bindings) and `daml-type-rep` (Daml built-in types and the
-`LapiAccess` / `ToCreateArguments` traits). Every generated type implements
-`LapiAccess` (conversion to and from Ledger API values), and templates also
-implement `ToCreateArguments`. The toolbox's `test` crate is a worked example
-of using it.
+`LapiAccess` / `ToCreateArguments` traits), plus this repository's
+`daml-codegen-runtime` crate (typed contract IDs, template and interface IDs,
+choices). Every generated type implements `LapiAccess` (conversion to and from
+Ledger API values).
 
 Only serializable types are generated. Types from the Daml standard library
 (tuples, `RelTime`, `Set`, `Either`, ...) are generated too when your types
@@ -42,11 +42,50 @@ To use the output, add the crates it depends on to your project:
 [dependencies]
 ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
 daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
+daml-codegen-runtime = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen" }
 serde = { version = "1", features = ["derive"] }
 ```
 
 and include the file, for example with `include!("model.rs");` or by
 copying it into `src/`.
+
+## Templates, choices and interfaces
+
+Like the official Java and TypeScript codegens, the generated code is an API
+for the ledger, not only data types:
+
+- **Templates** implement `daml_codegen_runtime::Template`: `TYPE_ID`
+  (package ID, package name, version, module, entity), `create_command()`,
+  `create_and_exercise(...)`, `cumulative_filter(...)` and
+  `from_created_event(...)`, which decodes a `Contract { id, data }` and
+  matches upgraded versions of the package by package name.
+- **Choices** are constants on the template or interface type, named after
+  the Daml choice and typed by argument and result:
+  `Iou::CHOICE_Transfer: Choice<Iou, Transfer, ContractId<Iou>>`.
+- **Contract IDs** are typed: Daml's `ContractId Iou` becomes
+  `ContractId<Iou>`, and `cid.exercise(&Iou::CHOICE_Transfer, &arg)` builds the
+  `ExerciseCommand`.
+- **Interfaces** become uninhabited types (`pub enum Holding {}`) that
+  implement `daml_codegen_runtime::Interface`, with the interface ID, the view
+  type, choice constants, `cumulative_filter(include_view, include_blob)` and
+  `from_created_event(...)`, which decodes the view from the event's
+  `interface_views`. Templates implement `Implements<Holding>` for each
+  interface they implement, so `cid.to_interface::<Holding>()` is checked at
+  compile time; `unsafe_from_interface()` converts back.
+
+```rust
+use daml_codegen_runtime::{ContractId, Interface, Template};
+
+let create = holding.create_command();
+let holding_cid: ContractId<Holding> = cid.to_interface::<Holding>();
+let cmd = holding_cid.exercise(&Holding::CHOICE_Archive, &Archive {});
+if let Some(c) = Holding::from_created_event(&event) {
+    println!("{} holds {}", c.view.owner, c.view.amount);
+}
+```
+
+Interface methods are not exposed; like the official codegens, the
+generated code only covers what the Ledger API can see.
 
 ## Example output
 

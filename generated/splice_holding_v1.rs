@@ -58,6 +58,44 @@ pub mod daml_stdlib_da_time_types {
     }
 }
 #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+pub mod ghc_stdlib_da_internal_template {
+    #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+    pub mod da {
+        #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+        pub mod internal {
+            #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
+            pub mod template {
+                use daml_type_rep::built_in_types::*;
+                use daml_type_rep::lapi_access::LapiAccess as _;
+                use daml_type_rep::lapi_access::ToCreateArguments as _;
+                #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+                pub struct Archive {}
+                impl ::daml_type_rep::built_in_types::DamlValue for Archive {}
+                impl ::daml_type_rep::lapi_access::LapiAccess for Archive {
+                    fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
+                        ::ledger_api::v2::Value {
+                            sum: Some(
+                                ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    record_id: None,
+                                    fields: vec![],
+                                }),
+                            ),
+                        }
+                    }
+                    #[allow(unused_variables)]
+                    fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
+                        let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum
+                        else {
+                            return None;
+                        };
+                        Some(Self {})
+                    }
+                }
+            }
+        }
+    }
+}
+#[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
 pub mod splice_api_token_holding_v1 {
     #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
     pub mod splice {
@@ -395,6 +433,39 @@ pub mod splice_api_token_holding_v1 {
                             })
                         }
                     }
+                    ///The Daml interface `Holding`. It has no values: hold it as a `ContractId<Holding>` or read its view (`HoldingView`).
+                    #[derive(
+                        Debug,
+                        Clone,
+                        Copy,
+                        PartialEq,
+                        Eq,
+                        PartialOrd,
+                        Ord,
+                        serde::Serialize
+                    )]
+                    pub enum Holding {}
+                    impl ::daml_codegen_runtime::HasTypeId for Holding {
+                        const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                            package_id: "718a0f77e505a8de22f188bd4c87fe74101274e9d4cb1bfac7d09aec7158d35b",
+                            package_name: "splice-api-token-holding-v1",
+                            package_version: "1.0.0",
+                            module_name: "Splice.Api.Token.HoldingV1",
+                            entity_name: "Holding",
+                        };
+                    }
+                    impl ::daml_codegen_runtime::Interface for Holding {
+                        type View = HoldingView;
+                    }
+                    impl Holding {
+                        ///The `Archive` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                            Self,
+                            super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                            DamlUnit,
+                        > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                    }
                 }
             }
         }
@@ -705,7 +776,7 @@ pub mod splice_api_token_metadata_v1 {
                             super::super::super::super::super::daml_stdlib_da_time_types::da::time::types::RelTime,
                         ),
                         AV_Party(DamlParty),
-                        AV_ContractId(DamlContractId),
+                        AV_ContractId(::daml_codegen_runtime::ContractId<AnyContract>),
                         AV_List(DamlList<AnyValue>),
                         AV_Map(DamlTextMap<AnyValue>),
                     }
@@ -906,7 +977,9 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     Some(
                                         Self::AV_ContractId(
-                                            <DamlContractId as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <::daml_codegen_runtime::ContractId<
+                                                AnyContract,
+                                            > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -940,7 +1013,42 @@ pub mod splice_api_token_metadata_v1 {
                             }
                         }
                     }
-                    pub type AnyContractId = DamlContractId;
+                    pub type AnyContractId = ::daml_codegen_runtime::ContractId<
+                        AnyContract,
+                    >;
+                    ///The Daml interface `AnyContract`. It has no values: hold it as a `ContractId<AnyContract>` or read its view (`AnyContractView`).
+                    #[derive(
+                        Debug,
+                        Clone,
+                        Copy,
+                        PartialEq,
+                        Eq,
+                        PartialOrd,
+                        Ord,
+                        serde::Serialize
+                    )]
+                    pub enum AnyContract {}
+                    impl ::daml_codegen_runtime::HasTypeId for AnyContract {
+                        const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
+                            package_id: "4ded6b668cb3b64f7a88a30874cd41c75829f5e064b3fbbadf41ec7e8363354f",
+                            package_name: "splice-api-token-metadata-v1",
+                            package_version: "1.0.0",
+                            module_name: "Splice.Api.Token.MetadataV1",
+                            entity_name: "AnyContract",
+                        };
+                    }
+                    impl ::daml_codegen_runtime::Interface for AnyContract {
+                        type View = AnyContractView;
+                    }
+                    impl AnyContract {
+                        ///The `Archive` choice (consuming).
+                        #[allow(non_upper_case_globals)]
+                        pub const CHOICE_Archive: ::daml_codegen_runtime::Choice<
+                            Self,
+                            super::super::super::super::super::ghc_stdlib_da_internal_template::da::internal::template::Archive,
+                            DamlUnit,
+                        > = ::daml_codegen_runtime::Choice::new("Archive", true);
+                    }
                 }
             }
         }

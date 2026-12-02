@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Template, choice and interface API, built on the new `daml-codegen-runtime`
+  crate in this repository:
+  - Templates get `TYPE_ID`, `create_command`, `create_and_exercise`,
+    `cumulative_filter` and `from_created_event` (via the `Template` trait).
+  - Each choice is a typed constant, `Template::CHOICE_<Name>:
+    Choice<Template, Arg, Result>`, usable with `ContractId::exercise`.
+  - Interfaces are generated as uninhabited types implementing `Interface`:
+    interface ID, view type, choices, an interface filter, and decoding the
+    view from a `CreatedEvent`. Templates implement `Implements<I>` for their
+    interfaces, which makes `ContractId::to_interface` type-checked.
+- Typed contract IDs: Daml's `ContractId t` is now
+  `daml_codegen_runtime::ContractId<T>` instead of `DamlContractId`. This
+  changes the generated field types.
+
 ### Fixed
 - Generated code now compiles for real-world DARs such as the Splice token
   standard. Before, records nested in `List`, `Optional` or maps, and any type

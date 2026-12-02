@@ -397,6 +397,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "daml-codegen-runtime"
+version = "0.1.0"
+dependencies = [
+ "daml-type-rep",
+ "ledger-api",
+ "serde",
+]
+
+[[package]]
 name = "daml-rust-codegen"
 version = "0.1.0"
 dependencies = [
@@ -562,6 +571,7 @@ dependencies = [
 name = "generated-check"
 version = "0.0.0"
 dependencies = [
+ "daml-codegen-runtime",
  "daml-type-rep",
  "ledger-api",
  "serde",

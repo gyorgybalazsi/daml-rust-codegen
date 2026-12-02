@@ -8,4 +8,5 @@ description = "Compiles every file in generated/, so CI catches generated code t
 [dependencies]
 ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
 daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.1.0" }
+daml-codegen-runtime = { path = "../runtime" }
 serde = { version = "1", features = ["derive"] }
