@@ -51,6 +51,7 @@ jobs:
         run: |
           curl -fsSL https://get.digitalasset.com/install/install.sh | sh
           echo "$HOME/.dpm/bin" >> "$GITHUB_PATH"
+          "$HOME/.dpm/bin/dpm" install "$(cat daml-sdk-version)"
 
       - name: Build example DARs
         run: |
