@@ -2,28 +2,40 @@
 pub mod daml_ticketoffer {
     #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
     pub mod main {
-        use daml_type_rep::built_in_types::*;
-        use daml_type_rep::lapi_access::LapiAccess as _;
-        use daml_type_rep::lapi_access::ToCreateArguments as _;
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+        use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+        use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
+        #[derive(
+            Debug,
+            Clone,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            ::daml_codegen_runtime::serde::Serialize
+        )]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub struct TicketAgreement {
             pub organizer: DamlParty,
             pub owner: DamlParty,
         }
-        impl ::daml_type_rep::built_in_types::DamlValue for TicketAgreement {}
-        impl ::daml_type_rep::lapi_access::LapiAccess for TicketAgreement {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                ::ledger_api::v2::Value {
+        impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+        for TicketAgreement {}
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+        for TicketAgreement {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
                     sum: ::core::option::Option::Some(
-                        ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                             record_id: ::core::option::Option::None,
                             fields: ::std::vec![
-                                ::ledger_api::v2::RecordField { label : "organizer"
-                                .to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                self.organizer)), }, ::ledger_api::v2::RecordField { label :
-                                "owner".to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "organizer".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                self.organizer)), },
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "owner".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.owner)), },
                             ],
                         }),
@@ -32,10 +44,10 @@ pub mod daml_ticketoffer {
             }
             #[allow(unused_variables)]
             fn from_lapi_value(
-                value: &::ledger_api::v2::Value,
+                value: &::daml_codegen_runtime::ledger_api::v2::Value,
             ) -> ::core::option::Option<Self> {
                 let ::core::option::Option::Some(
-                    ::ledger_api::v2::value::Sum::Record(rec),
+                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(rec),
                 ) = &value.sum else {
                     return ::core::option::Option::None;
                 };
@@ -49,7 +61,7 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(0usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
@@ -62,24 +74,28 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(1usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
                 })
             }
         }
-        impl ::daml_type_rep::lapi_access::ToCreateArguments for TicketAgreement {
-            fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
-                ::ledger_api::v2::Record {
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments
+        for TicketAgreement {
+            fn to_create_arguments(
+                &self,
+            ) -> ::daml_codegen_runtime::ledger_api::v2::Record {
+                ::daml_codegen_runtime::ledger_api::v2::Record {
                     record_id: ::core::option::Option::None,
                     fields: ::std::vec![
-                        ::ledger_api::v2::RecordField { label : "organizer".to_string(),
-                        value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                        self.organizer)), }, ::ledger_api::v2::RecordField { label :
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
+                        "organizer".to_string(), value :
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        self.organizer)), },
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
                         "owner".to_string(), value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                         self.owner)), },
                     ],
                 }
@@ -104,22 +120,33 @@ pub mod daml_ticketoffer {
                 DamlUnit,
             > = ::daml_codegen_runtime::Choice::new("Archive", true);
         }
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(
+            Debug,
+            Clone,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            ::daml_codegen_runtime::serde::Serialize
+        )]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub struct Transfer {
             #[serde(rename = "newOwner")]
             pub new_owner: DamlParty,
         }
-        impl ::daml_type_rep::built_in_types::DamlValue for Transfer {}
-        impl ::daml_type_rep::lapi_access::LapiAccess for Transfer {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                ::ledger_api::v2::Value {
+        impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+        for Transfer {}
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+        for Transfer {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
                     sum: ::core::option::Option::Some(
-                        ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                             record_id: ::core::option::Option::None,
                             fields: ::std::vec![
-                                ::ledger_api::v2::RecordField { label : "newOwner"
-                                .to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "newOwner".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.new_owner)), },
                             ],
                         }),
@@ -128,10 +155,10 @@ pub mod daml_ticketoffer {
             }
             #[allow(unused_variables)]
             fn from_lapi_value(
-                value: &::ledger_api::v2::Value,
+                value: &::daml_codegen_runtime::ledger_api::v2::Value,
             ) -> ::core::option::Option<Self> {
                 let ::core::option::Option::Some(
-                    ::ledger_api::v2::value::Sum::Record(rec),
+                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(rec),
                 ) = &value.sum else {
                     return ::core::option::Option::None;
                 };
@@ -145,36 +172,47 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(0usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
                 })
             }
         }
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(
+            Debug,
+            Clone,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            ::daml_codegen_runtime::serde::Serialize
+        )]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub struct Cash {
             pub issuer: DamlParty,
             pub owner: DamlParty,
             pub amount: DamlDecimal,
         }
-        impl ::daml_type_rep::built_in_types::DamlValue for Cash {}
-        impl ::daml_type_rep::lapi_access::LapiAccess for Cash {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                ::ledger_api::v2::Value {
+        impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue for Cash {}
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess for Cash {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
                     sum: ::core::option::Option::Some(
-                        ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                             record_id: ::core::option::Option::None,
                             fields: ::std::vec![
-                                ::ledger_api::v2::RecordField { label : "issuer"
-                                .to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                self.issuer)), }, ::ledger_api::v2::RecordField { label :
-                                "owner".to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                self.owner)), }, ::ledger_api::v2::RecordField { label :
-                                "amount".to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "issuer".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                self.issuer)), },
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "owner".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                self.owner)), },
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "amount".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.amount)), },
                             ],
                         }),
@@ -183,10 +221,10 @@ pub mod daml_ticketoffer {
             }
             #[allow(unused_variables)]
             fn from_lapi_value(
-                value: &::ledger_api::v2::Value,
+                value: &::daml_codegen_runtime::ledger_api::v2::Value,
             ) -> ::core::option::Option<Self> {
                 let ::core::option::Option::Some(
-                    ::ledger_api::v2::value::Sum::Record(rec),
+                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(rec),
                 ) = &value.sum else {
                     return ::core::option::Option::None;
                 };
@@ -200,7 +238,7 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(0usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
@@ -213,7 +251,7 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(1usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
@@ -226,27 +264,32 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(2usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlDecimal as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlDecimal as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
                 })
             }
         }
-        impl ::daml_type_rep::lapi_access::ToCreateArguments for Cash {
-            fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
-                ::ledger_api::v2::Record {
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments
+        for Cash {
+            fn to_create_arguments(
+                &self,
+            ) -> ::daml_codegen_runtime::ledger_api::v2::Record {
+                ::daml_codegen_runtime::ledger_api::v2::Record {
                     record_id: ::core::option::Option::None,
                     fields: ::std::vec![
-                        ::ledger_api::v2::RecordField { label : "issuer".to_string(),
-                        value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                        self.issuer)), }, ::ledger_api::v2::RecordField { label : "owner"
-                        .to_string(), value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                        self.owner)), }, ::ledger_api::v2::RecordField { label : "amount"
-                        .to_string(), value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
+                        "issuer".to_string(), value :
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        self.issuer)), },
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
+                        "owner".to_string(), value :
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        self.owner)), },
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
+                        "amount".to_string(), value :
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                         self.amount)), },
                     ],
                 }
@@ -278,22 +321,32 @@ pub mod daml_ticketoffer {
                 DamlUnit,
             > = ::daml_codegen_runtime::Choice::new("Transfer", false);
         }
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(
+            Debug,
+            Clone,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            ::daml_codegen_runtime::serde::Serialize
+        )]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub struct Accept {
             #[serde(rename = "cashId")]
             pub cash_id: ::daml_codegen_runtime::ContractId<Cash>,
         }
-        impl ::daml_type_rep::built_in_types::DamlValue for Accept {}
-        impl ::daml_type_rep::lapi_access::LapiAccess for Accept {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                ::ledger_api::v2::Value {
+        impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+        for Accept {}
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess for Accept {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
                     sum: ::core::option::Option::Some(
-                        ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                             record_id: ::core::option::Option::None,
                             fields: ::std::vec![
-                                ::ledger_api::v2::RecordField { label : "cashId"
-                                .to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "cashId".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.cash_id)), },
                             ],
                         }),
@@ -302,10 +355,10 @@ pub mod daml_ticketoffer {
             }
             #[allow(unused_variables)]
             fn from_lapi_value(
-                value: &::ledger_api::v2::Value,
+                value: &::daml_codegen_runtime::ledger_api::v2::Value,
             ) -> ::core::option::Option<Self> {
                 let ::core::option::Option::Some(
-                    ::ledger_api::v2::value::Sum::Record(rec),
+                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(rec),
                 ) = &value.sum else {
                     return ::core::option::Option::None;
                 };
@@ -321,36 +374,49 @@ pub mod daml_ticketoffer {
                             .and_then(|f| f.value.as_ref())?;
                         <::daml_codegen_runtime::ContractId<
                             Cash,
-                        > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
                 })
             }
         }
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(
+            Debug,
+            Clone,
+            PartialEq,
+            Eq,
+            PartialOrd,
+            Ord,
+            ::daml_codegen_runtime::serde::Serialize
+        )]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub struct TicketOffer {
             pub organizer: DamlParty,
             pub buyer: DamlParty,
             pub price: DamlDecimal,
         }
-        impl ::daml_type_rep::built_in_types::DamlValue for TicketOffer {}
-        impl ::daml_type_rep::lapi_access::LapiAccess for TicketOffer {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                ::ledger_api::v2::Value {
+        impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+        for TicketOffer {}
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+        for TicketOffer {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
                     sum: ::core::option::Option::Some(
-                        ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                             record_id: ::core::option::Option::None,
                             fields: ::std::vec![
-                                ::ledger_api::v2::RecordField { label : "organizer"
-                                .to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                self.organizer)), }, ::ledger_api::v2::RecordField { label :
-                                "buyer".to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                self.buyer)), }, ::ledger_api::v2::RecordField { label :
-                                "price".to_string(), value :
-                                ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "organizer".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                self.organizer)), },
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "buyer".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                self.buyer)), },
+                                ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                : "price".to_string(), value :
+                                ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                 self.price)), },
                             ],
                         }),
@@ -359,10 +425,10 @@ pub mod daml_ticketoffer {
             }
             #[allow(unused_variables)]
             fn from_lapi_value(
-                value: &::ledger_api::v2::Value,
+                value: &::daml_codegen_runtime::ledger_api::v2::Value,
             ) -> ::core::option::Option<Self> {
                 let ::core::option::Option::Some(
-                    ::ledger_api::v2::value::Sum::Record(rec),
+                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(rec),
                 ) = &value.sum else {
                     return ::core::option::Option::None;
                 };
@@ -376,7 +442,7 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(0usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
@@ -389,7 +455,7 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(1usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
@@ -402,27 +468,32 @@ pub mod daml_ticketoffer {
                                 rec.fields.get(2usize).filter(|f| f.label.is_empty())
                             })
                             .and_then(|f| f.value.as_ref())?;
-                        <DamlDecimal as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                        <DamlDecimal as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                             v,
                         )?
                     },
                 })
             }
         }
-        impl ::daml_type_rep::lapi_access::ToCreateArguments for TicketOffer {
-            fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
-                ::ledger_api::v2::Record {
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments
+        for TicketOffer {
+            fn to_create_arguments(
+                &self,
+            ) -> ::daml_codegen_runtime::ledger_api::v2::Record {
+                ::daml_codegen_runtime::ledger_api::v2::Record {
                     record_id: ::core::option::Option::None,
                     fields: ::std::vec![
-                        ::ledger_api::v2::RecordField { label : "organizer".to_string(),
-                        value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                        self.organizer)), }, ::ledger_api::v2::RecordField { label :
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
+                        "organizer".to_string(), value :
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        self.organizer)), },
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
                         "buyer".to_string(), value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                        self.buyer)), }, ::ledger_api::v2::RecordField { label : "price"
-                        .to_string(), value :
-                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                        self.buyer)), },
+                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label :
+                        "price".to_string(), value :
+                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                         self.price)), },
                     ],
                 }
@@ -464,17 +535,30 @@ pub mod ghc_stdlib_da_internal_template {
         pub mod internal {
             #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
             pub mod template {
-                use daml_type_rep::built_in_types::*;
-                use daml_type_rep::lapi_access::LapiAccess as _;
-                use daml_type_rep::lapi_access::ToCreateArguments as _;
-                #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+                use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
+                #[derive(
+                    Debug,
+                    Clone,
+                    PartialEq,
+                    Eq,
+                    PartialOrd,
+                    Ord,
+                    ::daml_codegen_runtime::serde::Serialize
+                )]
+                #[serde(crate = "::daml_codegen_runtime::serde")]
                 pub struct Archive {}
-                impl ::daml_type_rep::built_in_types::DamlValue for Archive {}
-                impl ::daml_type_rep::lapi_access::LapiAccess for Archive {
-                    fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                        ::ledger_api::v2::Value {
+                impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                for Archive {}
+                impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                for Archive {
+                    fn to_lapi_value(
+                        &self,
+                    ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                        ::daml_codegen_runtime::ledger_api::v2::Value {
                             sum: ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                     record_id: ::core::option::Option::None,
                                     fields: ::std::vec![],
                                 }),
@@ -483,10 +567,12 @@ pub mod ghc_stdlib_da_internal_template {
                     }
                     #[allow(unused_variables)]
                     fn from_lapi_value(
-                        value: &::ledger_api::v2::Value,
+                        value: &::daml_codegen_runtime::ledger_api::v2::Value,
                     ) -> ::core::option::Option<Self> {
                         let ::core::option::Option::Some(
-                            ::ledger_api::v2::value::Sum::Record(rec),
+                            ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                rec,
+                            ),
                         ) = &value.sum else {
                             return ::core::option::Option::None;
                         };

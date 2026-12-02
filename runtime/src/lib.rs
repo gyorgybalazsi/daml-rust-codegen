@@ -31,6 +31,7 @@ use std::marker::PhantomData;
 /// Re-exported so generated code and its users name the same crates.
 pub use daml_type_rep;
 pub use ledger_api;
+pub use serde;
 
 /// The identifier of a Daml template or interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

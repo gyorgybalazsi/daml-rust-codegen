@@ -1,6 +1,7 @@
 //! The template and interface API: IDs, commands, choices, interface
 //! conversions and decoding from `CreatedEvent`s.
 
+use daml_codegen_runtime::{daml_type_rep, ledger_api};
 use daml_codegen_runtime::{ContractId, DecodeError, HasTypeId, Interface, Template};
 use daml_type_rep::built_in_types::*;
 use daml_type_rep::lapi_access::{LapiAccess, ToCreateArguments};
