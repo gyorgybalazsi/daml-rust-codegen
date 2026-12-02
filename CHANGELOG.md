@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Template, choice and interface API, built on the new `daml-codegen-runtime`
+  crate in this repository:
+  - Templates get `TYPE_ID`, `create_command`, `create_and_exercise`,
+    `cumulative_filter` and `from_created_event` (via the `Template` trait).
+  - Each choice is a typed constant, `Template::CHOICE_<Name>:
+    Choice<Template, Arg, Result>`, usable with `ContractId::exercise`.
+  - Interfaces are generated as uninhabited types implementing `Interface`:
+    interface ID, view type, choices, an interface filter, and decoding the
+    view from a `CreatedEvent`. Templates implement `Implements<I>` for their
+    interfaces, which makes `ContractId::to_interface` type-checked.
+- Typed contract IDs: Daml's `ContractId t` is now
+  `daml_codegen_runtime::ContractId<T>` instead of `DamlContractId`. This
+  changes the generated field types.
+
+### Fixed
+- Generated code now compiles for real-world DARs such as the Splice token
+  standard. Before, records nested in `List`, `Optional` or maps, and any type
+  holding a data-carrying variant, failed to build.
+- DARs that bundle the SDK 3.5 `daml-prim` package no longer fail to decode
+  with "recursion limit reached".
+- References to types in other packages are resolved through the package
+  import table that Daml-LF 2.3 packages use. Before, they pointed into the
+  current package.
+- Standard-library types that user types refer to (`RelTime`, tuples, `Set`,
+  `Either`, ...) are now generated instead of being dangling references.
+- Only serializable types are generated, and type synonyms whose target can't
+  be expressed (such as anonymous structs) are skipped.
+
+### Changed
+- The generator now writes the `LapiAccess`, `ToCreateArguments` and
+  `DamlValue` impls itself instead of using the `derive-lapi-access` macros, so
+  the generated code no longer depends on that crate. The impls use the Daml
+  field and constructor names as labels, decode records by position when the
+  ledger sends no labels, and support generic types and data-carrying
+  variants. A missing `Optional` field decodes as `None`.
+- Generated types also derive `PartialEq`, `Eq`, `PartialOrd` and `Ord`, so
+  they can be map keys.
+- Output order is deterministic.
+- CI builds the example DARs with dpm, runs the tests, checks that
+  `generated/` is up to date and compiles it (the new `generated-check`
+  crate). Two Splice DARs are checked in as fixtures that need no SDK.
+
 ### Changed
 - CI installs the Rust toolchain from `rust-toolchain.toml` instead of a
   separately pinned action, and Dependabot now opens a PR when a new Rust

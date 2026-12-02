@@ -64,6 +64,8 @@ pub struct DamlRecordRep {
     pub type_params: Vec<String>,
     pub fields: Vec<DamlRecordFieldRep>,
     pub is_template: bool,
+    /// Set for template payloads: the template ID, choices and interfaces.
+    pub template: Option<crate::daml_custom_data_type_reps::template::TemplateInfo>,
 }
 
 #[derive(Debug, Clone)]
@@ -116,6 +118,7 @@ impl DamlRecordRep {
                 type_params,
                 fields,
                 is_template,
+                template: None,
             })
         } else {
             bail!("DefDataType is not a record")
@@ -316,6 +319,7 @@ mod tests {
             interned_types: &package.interned_types,
             interned_strings: &package.interned_strings,
             interned_dotted_names: &package.interned_dotted_names,
+            package_imports: crate::resolve_type::package_imports(&package),
         };
 
         let module = package.modules.first().context("No modules in package")?;

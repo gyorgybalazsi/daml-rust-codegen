@@ -12,6 +12,8 @@ build-dars:
     cd _daml/daml-ticketoffer && dpm build --all
     cd _daml/daml-nested-test && dpm build --all
 
-# Build the example DARs, then run the tests (they regenerate generated/*.rs)
+# Build the example DARs, run the tests (they regenerate generated/*.rs),
+# then check that the generated code compiles
 test: build-dars
     cargo test
+    cargo test -p generated-check
