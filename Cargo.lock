@@ -559,6 +559,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "generated-check"
+version = "0.0.0"
+dependencies = [
+ "daml-type-rep",
+ "ledger-api",
+ "serde",
+]
+
+[[package]]
 name = "getrandom"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"

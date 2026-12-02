@@ -128,6 +128,9 @@ pub struct TypeResolutionContext<'a> {
     pub interned_types: &'a [Type],
     pub interned_strings: &'a [String],
     pub interned_dotted_names: &'a [InternedDottedName],
+    /// The package's explicit import table (Daml-LF 2.3+), indexed by
+    /// `SelfOrImportedPackageId::PackageImportId`.
+    pub package_imports: &'a [String],
 }
 
 const NON_GENERIC_BUILTINS: &[&str] = &[
@@ -248,21 +251,38 @@ fn resolve_package_name_for_module_id(
                     .get(*idx as usize)
                     .cloned()
                     .unwrap_or_default();
-                if let Some(pkg) = ctx.parsed_dar.packages.get(&hash) {
-                    package_name_from_package(pkg)
-                        .map(|n| sanitize_ident_str(&n))
-                        .unwrap_or_else(|| sanitize_ident_str(&hash))
-                } else {
-                    sanitize_ident_str(&hash)
-                }
+                package_name_for_id(&hash, ctx)
             }
-            Some(self_or_imported_package_id::Sum::PackageImportId(_)) => {
-                // New-style package import reference — treat as current package for now
-                ctx.current_package_name.to_string()
+            Some(self_or_imported_package_id::Sum::PackageImportId(idx)) => {
+                let hash = ctx
+                    .package_imports
+                    .get(*idx as usize)
+                    .cloned()
+                    .unwrap_or_default();
+                package_name_for_id(&hash, ctx)
             }
             None => ctx.current_package_name.to_string(),
         },
         None => ctx.current_package_name.to_string(),
+    }
+}
+
+fn package_name_for_id(hash: &str, ctx: &TypeResolutionContext) -> String {
+    match ctx.parsed_dar.packages.get(hash) {
+        Some(pkg) => package_name_from_package(pkg)
+            .map(|n| sanitize_ident_str(&n))
+            .unwrap_or_else(|| sanitize_ident_str(hash)),
+        None => sanitize_ident_str(hash),
+    }
+}
+
+/// The explicit import table of a package (empty before Daml-LF 2.3).
+pub fn package_imports(package: &Package) -> &[String] {
+    match &package.imports_sum {
+        Some(crate::lf_protobuf::com::daml::daml_lf_2::package::ImportsSum::PackageImports(
+            imports,
+        )) => &imports.imported_packages,
+        _ => &[],
     }
 }
 
@@ -477,6 +497,7 @@ mod tests {
             interned_types: &package.interned_types,
             interned_strings: &package.interned_strings,
             interned_dotted_names: &package.interned_dotted_names,
+            package_imports: package_imports(package),
         };
 
         // Spot-check a few types resolve correctly

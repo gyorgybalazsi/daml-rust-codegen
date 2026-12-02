@@ -316,6 +316,7 @@ mod tests {
             interned_types: &package.interned_types,
             interned_strings: &package.interned_strings,
             interned_dotted_names: &package.interned_dotted_names,
+            package_imports: crate::resolve_type::package_imports(&package),
         };
 
         let module = package.modules.first().context("No modules in package")?;

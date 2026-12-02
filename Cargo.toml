@@ -8,7 +8,7 @@ repository = "https://github.com/gyorgybalazsi/daml-rust-codegen"
 readme = "README.md"
 
 [dependencies]
-prost = { version = "0.14.6", features = ["derive"] }
+prost = { version = "0.14.6", features = ["derive", "no-recursion-limit"] }
 zip = "9.6.0"
 anyhow = "1.0.98"
 # Shared Ledger API bindings and Daml type representations from the toolbox.
@@ -30,3 +30,6 @@ zip = "9.6.0"
 
 [features]
 no-generated = []
+
+[workspace]
+members = [".", "generated-check"]

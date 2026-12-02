@@ -3,8 +3,8 @@ use crate::daml_custom_data_type_reps::record::{
 };
 use crate::lf_protobuf::com::daml::daml_lf_2::{Package, def_data_type::DataCons};
 use crate::resolve_type::{
-    TypeResolutionContext, package_name_from_package, sanitize_ident, sanitize_ident_str,
-    to_snake_case,
+    ResolvedType, TypeResolutionContext, package_imports, package_name_from_package,
+    sanitize_ident, sanitize_ident_str, to_snake_case,
 };
 use anyhow::{Context, Result};
 use proc_macro2::{Ident, TokenStream};
@@ -75,17 +75,14 @@ impl ModuleTree {
     fn to_token_stream(&self, current_path: &[String]) -> TokenStream {
         let mut tokens = TokenStream::new();
 
-        // Emit use statements if this module has types
+        // Built-in Daml types are glob-imported, so a Daml type with the same
+        // name in this module shadows them. Everything else is referenced by
+        // its full path, so Daml types named `Record`, `Value`, etc. can't clash.
         if self.has_types() {
             tokens.extend(quote! {
                 use daml_type_rep::built_in_types::*;
-                use daml_type_rep::lapi_access::LapiAccess;
-                use daml_type_rep::lapi_access::ToCreateArguments;
-                use derive_lapi_access::{LapiAccess, ToCreateArguments};
-                use ledger_api::v2::Record;
-                use ledger_api::v2::RecordField;
-                use ledger_api::v2::Value;
-                use ledger_api::v2::value::Sum;
+                use daml_type_rep::lapi_access::LapiAccess as _;
+                use daml_type_rep::lapi_access::ToCreateArguments as _;
             });
         }
 
@@ -111,7 +108,7 @@ impl ModuleTree {
             child_path.push(name.clone());
             let child_tokens = child.to_token_stream(&child_path);
             tokens.extend(quote!(
-                #[allow(non_snake_case, unused_imports, dead_code)]
+                #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
                 pub mod #mod_ident {
                     #child_tokens
                 }
@@ -124,6 +121,57 @@ impl ModuleTree {
 
 // --- Code generation functions ---
 
+/// `impl<A, B>` generics with the bounds the Ledger API conversions need.
+fn lapi_generics(params: &[Ident]) -> TokenStream {
+    if params.is_empty() {
+        quote!()
+    } else {
+        quote!(<#(#params: ::daml_type_rep::lapi_access::LapiAccess + ::daml_type_rep::built_in_types::DamlValue),*>)
+    }
+}
+
+/// `<A, B>` for naming the type itself.
+fn type_generics(params: &[Ident]) -> TokenStream {
+    if params.is_empty() {
+        quote!()
+    } else {
+        quote!(<#(#params),*>)
+    }
+}
+
+/// The field's type without the `Box` that breaks recursive cycles.
+fn unboxed_type_tokens(t: &ResolvedType, current_module: &[String]) -> TokenStream {
+    let mut inner = t.clone();
+    inner.boxed = false;
+    inner.to_token_stream(current_module)
+}
+
+fn is_optional(t: &ResolvedType) -> bool {
+    t.module_path.is_empty() && t.type_name == "DamlOptional"
+}
+
+/// Encodes `value_expr` (an expression of the field's Rust type) as a Ledger API value.
+fn encode_expr(t: &ResolvedType, value_expr: TokenStream) -> TokenStream {
+    if t.boxed {
+        quote!(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&*#value_expr))
+    } else {
+        quote!(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&#value_expr))
+    }
+}
+
+/// Decodes a `&ledger_api::v2::Value` into the field's Rust type, returning
+/// `None` from the enclosing function on mismatch.
+fn decode_expr(t: &ResolvedType, current_module: &[String], value: TokenStream) -> TokenStream {
+    let ty = unboxed_type_tokens(t, current_module);
+    let decoded =
+        quote!(<#ty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(#value)?);
+    if t.boxed {
+        quote!(Box::new(#decoded))
+    } else {
+        decoded
+    }
+}
+
 fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> TokenStream {
     let struct_name = sanitize_ident(&record.record_name);
 
@@ -132,56 +180,119 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
         .iter()
         .map(|p| sanitize_ident(p))
         .collect();
+    let ty_generics = type_generics(&params);
+    let impl_generics = lapi_generics(&params);
 
-    let field_tokens: Vec<TokenStream> = record
-        .fields
-        .iter()
-        .map(|f| {
-            let original_name = &f.field_name;
-            let snake_name = to_snake_case(original_name);
-            let field_ident = sanitize_ident(&snake_name);
-            let field_type = f.resolved_type.to_token_stream(current_module);
+    let mut field_tokens = Vec::new();
+    let mut encode_fields = Vec::new();
+    let mut decode_fields = Vec::new();
 
-            if snake_name != *original_name {
-                quote! {
-                    #[serde(rename = #original_name)]
-                    pub #field_ident: #field_type
-                }
-            } else {
-                quote! {
-                    pub #field_ident: #field_type
+    for (idx, f) in record.fields.iter().enumerate() {
+        let original_name = &f.field_name;
+        let snake_name = to_snake_case(original_name);
+        let field_ident = sanitize_ident(&snake_name);
+        let field_type = f.resolved_type.to_token_stream(current_module);
+
+        field_tokens.push(if snake_name != *original_name {
+            quote! {
+                #[serde(rename = #original_name)]
+                pub #field_ident: #field_type
+            }
+        } else {
+            quote! {
+                pub #field_ident: #field_type
+            }
+        });
+
+        let encoded = encode_expr(&f.resolved_type, quote!(self.#field_ident));
+        encode_fields.push(quote! {
+            ::ledger_api::v2::RecordField {
+                label: #original_name.to_string(),
+                value: Some(#encoded),
+            }
+        });
+
+        // Fields are matched by label, or by position when the ledger sends
+        // records without labels (non-verbose mode).
+        let find = quote! {
+            rec.fields
+                .iter()
+                .find(|f| f.label == #original_name)
+                .or_else(|| rec.fields.get(#idx).filter(|f| f.label.is_empty()))
+                .and_then(|f| f.value.as_ref())
+        };
+        let decoded = decode_expr(&f.resolved_type, current_module, quote!(v));
+        decode_fields.push(if is_optional(&f.resolved_type) {
+            // A missing optional field decodes as None, so records from an
+            // older package version (before the field was added) still decode.
+            quote! {
+                #field_ident: match #find {
+                    Some(v) => #decoded,
+                    None => DamlOptional::new(None),
                 }
             }
-        })
-        .collect();
+        } else {
+            quote! {
+                #field_ident: {
+                    let v = #find?;
+                    #decoded
+                }
+            }
+        });
+    }
 
-    let has_generics = !params.is_empty();
-
-    // LapiAccess derive doesn't support generic types.
-    // serde::Deserialize requires Deserialize on all field types, which daml-type-rep types don't impl.
-    let derives = if record.is_template && !has_generics {
-        quote!(#[derive(Debug, Clone, serde::Serialize, LapiAccess, ToCreateArguments)])
-    } else if !has_generics {
-        quote!(#[derive(Debug, Clone, serde::Serialize, LapiAccess)])
+    let create_args = if record.is_template {
+        quote! {
+            impl #impl_generics ::daml_type_rep::lapi_access::ToCreateArguments for #struct_name #ty_generics {
+                fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
+                    ::ledger_api::v2::Record {
+                        record_id: None,
+                        fields: vec![#(#encode_fields,)*],
+                    }
+                }
+            }
+        }
     } else {
-        quote!(#[derive(Debug, Clone, serde::Serialize)])
+        quote!()
     };
 
-    if params.is_empty() {
-        quote! {
-            #derives
-            pub struct #struct_name {
-                #(#field_tokens,)*
+    quote! {
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        pub struct #struct_name #ty_generics {
+            #(#field_tokens,)*
+        }
+
+        impl #ty_generics ::daml_type_rep::built_in_types::DamlValue for #struct_name #ty_generics {}
+
+        impl #impl_generics ::daml_type_rep::lapi_access::LapiAccess for #struct_name #ty_generics {
+            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
+                ::ledger_api::v2::Value {
+                    sum: Some(::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                        record_id: None,
+                        fields: vec![#(#encode_fields,)*],
+                    })),
+                }
+            }
+
+            #[allow(unused_variables)]
+            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
+                let Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
+                    return None;
+                };
+                Some(Self {
+                    #(#decode_fields,)*
+                })
             }
         }
-    } else {
-        quote! {
-            #derives
-            pub struct #struct_name<#(#params),*> {
-                #(#field_tokens,)*
-            }
-        }
+
+        #create_args
     }
+}
+
+fn is_unit_payload(payload: &ResolvedType) -> bool {
+    payload.type_name == "DamlUnit"
+        && payload.module_path.is_empty()
+        && payload.type_args.is_empty()
 }
 
 fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) -> TokenStream {
@@ -192,39 +303,71 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
         .iter()
         .map(|p| sanitize_ident(p))
         .collect();
+    let ty_generics = type_generics(&params);
+    let impl_generics = lapi_generics(&params);
 
-    let constructor_tokens: Vec<TokenStream> = variant
-        .constructors
-        .iter()
-        .map(|c| {
-            let ctor_name = sanitize_ident(&c.name);
-            // If payload is DamlUnit, emit a unit variant
-            if c.payload.type_name == "DamlUnit"
-                && c.payload.module_path.is_empty()
-                && c.payload.type_args.is_empty()
-            {
-                quote!(#ctor_name)
-            } else {
-                let payload_type = c.payload.to_token_stream(current_module);
-                quote!(#ctor_name(#payload_type))
-            }
-        })
-        .collect();
+    let mut constructor_tokens = Vec::new();
+    let mut encode_arms = Vec::new();
+    let mut decode_arms = Vec::new();
 
-    // Variant enums: LapiAccess derive doesn't support tuple variants.
-    // The individual constructor payload types (records) have LapiAccess instead.
-    if params.is_empty() {
-        quote! {
-            #[derive(Debug, Clone, serde::Serialize)]
-            pub enum #enum_name {
-                #(#constructor_tokens,)*
-            }
+    for c in &variant.constructors {
+        let ctor_name = sanitize_ident(&c.name);
+        let original = &c.name;
+        if is_unit_payload(&c.payload) {
+            constructor_tokens.push(quote!(#ctor_name));
+            encode_arms.push(quote! {
+                Self::#ctor_name => (#original, ::ledger_api::v2::Value {
+                    sum: Some(::ledger_api::v2::value::Sum::Unit(())),
+                })
+            });
+            decode_arms.push(quote!(#original => Some(Self::#ctor_name)));
+        } else {
+            let payload_type = c.payload.to_token_stream(current_module);
+            constructor_tokens.push(quote!(#ctor_name(#payload_type)));
+            let encoded = encode_expr(&c.payload, quote!(*payload));
+            encode_arms.push(quote!(Self::#ctor_name(payload) => (#original, #encoded)));
+            let decoded = decode_expr(&c.payload, current_module, quote!(payload));
+            decode_arms.push(quote! {
+                #original => {
+                    let payload = var.value.as_deref()?;
+                    Some(Self::#ctor_name(#decoded))
+                }
+            });
         }
-    } else {
-        quote! {
-            #[derive(Debug, Clone, serde::Serialize)]
-            pub enum #enum_name<#(#params),*> {
-                #(#constructor_tokens,)*
+    }
+
+    quote! {
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        pub enum #enum_name #ty_generics {
+            #(#constructor_tokens,)*
+        }
+
+        impl #ty_generics ::daml_type_rep::built_in_types::DamlValue for #enum_name #ty_generics {}
+
+        impl #impl_generics ::daml_type_rep::lapi_access::LapiAccess for #enum_name #ty_generics {
+            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
+                let (constructor, value): (&str, ::ledger_api::v2::Value) = match self {
+                    #(#encode_arms,)*
+                };
+                ::ledger_api::v2::Value {
+                    sum: Some(::ledger_api::v2::value::Sum::Variant(Box::new(
+                        ::ledger_api::v2::Variant {
+                            variant_id: None,
+                            constructor: constructor.to_string(),
+                            value: Some(Box::new(value)),
+                        },
+                    ))),
+                }
+            }
+
+            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
+                let Some(::ledger_api::v2::value::Sum::Variant(var)) = &value.sum else {
+                    return None;
+                };
+                match var.constructor.as_str() {
+                    #(#decode_arms,)*
+                    _ => None,
+                }
             }
         }
     }
@@ -233,11 +376,38 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
 fn generate_simple_enum(e: &DamlEnumRep) -> TokenStream {
     let enum_name = sanitize_ident(&e.enum_name);
     let constructors: Vec<Ident> = e.constructors.iter().map(|c| sanitize_ident(c)).collect();
+    let names: Vec<&String> = e.constructors.iter().collect();
 
     quote! {
-        #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, LapiAccess)]
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
         pub enum #enum_name {
             #(#constructors,)*
+        }
+
+        impl ::daml_type_rep::built_in_types::DamlValue for #enum_name {}
+
+        impl ::daml_type_rep::lapi_access::LapiAccess for #enum_name {
+            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
+                let constructor = match self {
+                    #(Self::#constructors => #names,)*
+                };
+                ::ledger_api::v2::Value {
+                    sum: Some(::ledger_api::v2::value::Sum::Enum(::ledger_api::v2::Enum {
+                        enum_id: None,
+                        constructor: constructor.to_string(),
+                    })),
+                }
+            }
+
+            fn from_lapi_value(value: &::ledger_api::v2::Value) -> Option<Self> {
+                let Some(::ledger_api::v2::value::Sum::Enum(e)) = &value.sum else {
+                    return None;
+                };
+                match e.constructor.as_str() {
+                    #(#names => Some(Self::#constructors),)*
+                    _ => None,
+                }
+            }
         }
     }
 }
@@ -416,23 +586,140 @@ fn is_sdk_package(package: &Package) -> bool {
     false
 }
 
+// --- Reachability ---
+
+type TypeKey = (Vec<String>, String);
+
+fn collect_refs(t: &ResolvedType, out: &mut Vec<TypeKey>) {
+    if !t.module_path.is_empty() {
+        out.push((t.module_path.clone(), t.type_name.clone()));
+    }
+    for a in &t.type_args {
+        collect_refs(a, out);
+    }
+}
+
+/// A synonym is only worth emitting when its target is a type we can name;
+/// non-serializable helpers (structs, functions) resolve to placeholders.
+fn resolves_cleanly(t: &ResolvedType) -> bool {
+    let bad = t.type_name.starts_with("Unsupported") || t.type_name.starts_with('_');
+    !bad && t.type_args.iter().all(resolves_cleanly)
+}
+
+/// Collected definitions, with the type keys each one refers to.
+#[derive(Default)]
+struct Collected {
+    records: Vec<(DamlRecordRep, bool)>,
+    variants: Vec<(DamlVariantRep, bool)>,
+    enums: Vec<(DamlEnumRep, bool)>,
+    aliases: Vec<(DamlTypeAliasRep, bool)>,
+}
+
+impl Collected {
+    /// Keeps every definition from a user package, plus the SDK definitions
+    /// (tuples, `RelTime`, `Set`, `Either`, ...) that those reach. Drops
+    /// duplicate definitions of the same type, which appear when a DAR
+    /// bundles several versions of a package.
+    fn retain_reachable(self) -> Self {
+        let mut refs: HashMap<TypeKey, Vec<TypeKey>> = HashMap::new();
+        let mut roots: Vec<TypeKey> = Vec::new();
+        let mut note = |key: TypeKey, deps: Vec<TypeKey>, is_sdk: bool| {
+            if !is_sdk {
+                roots.push(key.clone());
+            }
+            refs.entry(key).or_insert(deps);
+        };
+        for (r, sdk) in &self.records {
+            let mut deps = Vec::new();
+            r.fields
+                .iter()
+                .for_each(|f| collect_refs(&f.resolved_type, &mut deps));
+            note((r.module_path.clone(), r.record_name.clone()), deps, *sdk);
+        }
+        for (v, sdk) in &self.variants {
+            let mut deps = Vec::new();
+            v.constructors
+                .iter()
+                .for_each(|c| collect_refs(&c.payload, &mut deps));
+            note((v.module_path.clone(), v.variant_name.clone()), deps, *sdk);
+        }
+        for (e, sdk) in &self.enums {
+            note((e.module_path.clone(), e.enum_name.clone()), vec![], *sdk);
+        }
+        for (a, sdk) in &self.aliases {
+            let mut deps = Vec::new();
+            collect_refs(&a.target_type, &mut deps);
+            note((a.module_path.clone(), a.alias_name.clone()), deps, *sdk);
+        }
+
+        let mut reached: HashSet<TypeKey> = HashSet::new();
+        let mut stack = roots;
+        while let Some(k) = stack.pop() {
+            if reached.insert(k.clone())
+                && let Some(deps) = refs.get(&k)
+            {
+                stack.extend(deps.iter().cloned());
+            }
+        }
+
+        let mut seen: HashSet<TypeKey> = HashSet::new();
+        let mut keep = |key: TypeKey| reached.contains(&key) && seen.insert(key);
+        Collected {
+            records: self
+                .records
+                .into_iter()
+                .filter(|(r, _)| keep((r.module_path.clone(), r.record_name.clone())))
+                .collect(),
+            variants: self
+                .variants
+                .into_iter()
+                .filter(|(v, _)| keep((v.module_path.clone(), v.variant_name.clone())))
+                .collect(),
+            enums: self
+                .enums
+                .into_iter()
+                .filter(|(e, _)| keep((e.module_path.clone(), e.enum_name.clone())))
+                .collect(),
+            aliases: self
+                .aliases
+                .into_iter()
+                .filter(|(a, _)| keep((a.module_path.clone(), a.alias_name.clone())))
+                .collect(),
+        }
+    }
+}
+
 // --- Main entry points ---
 
 /// Generates Rust code from one or more DAR files.
 pub fn generate_rust_code_from_dars(dar_paths: &[&str], output_path: &str) -> Result<()> {
+    let code = generate_rust_code_string(dar_paths)?;
+    let mut output = File::create(output_path)
+        .with_context(|| format!("Failed to create output file '{}'", output_path))?;
+    write!(output, "{}", code).with_context(|| "Failed to write generated code to output file")?;
+    Ok(())
+}
+
+/// Generates the Rust code for one or more DAR files and returns it as a string.
+pub fn generate_rust_code_string(dar_paths: &[&str]) -> Result<String> {
     let dar = crate::package::parse_dars(dar_paths)?;
 
-    // Phase 1: Collect all type representations
-    let mut all_records: Vec<DamlRecordRep> = Vec::new();
-    let mut all_variants: Vec<DamlVariantRep> = Vec::new();
-    let mut all_enums: Vec<DamlEnumRep> = Vec::new();
-    let mut all_aliases: Vec<DamlTypeAliasRep> = Vec::new();
+    // Visit packages in a fixed order (user packages first, then by name and
+    // id) so the output is the same on every run.
+    let mut packages: Vec<(&String, &Package, bool, String)> = dar
+        .packages
+        .iter()
+        .map(|(id, p)| {
+            let name = package_name_from_package(p).unwrap_or_else(|| id.clone());
+            (id, p, is_sdk_package(p), name)
+        })
+        .collect();
+    packages.sort_by(|a, b| (a.2, &a.3, a.0).cmp(&(b.2, &b.3, b.0)));
 
-    for (pkg_id, package) in &dar.packages {
-        if is_sdk_package(package) {
-            continue;
-        }
+    // Phase 1: Collect all serializable type definitions
+    let mut collected = Collected::default();
 
+    for (pkg_id, package, is_sdk, _) in packages {
         let pkg_name = package_name_from_package(package)
             .map(|n| sanitize_ident_str(&n))
             .unwrap_or_else(|| sanitize_ident_str(pkg_id));
@@ -443,6 +730,7 @@ pub fn generate_rust_code_from_dars(dar_paths: &[&str], output_path: &str) -> Re
             interned_types: &package.interned_types,
             interned_strings: &package.interned_strings,
             interned_dotted_names: &package.interned_dotted_names,
+            package_imports: package_imports(package),
         };
 
         for module in &package.modules {
@@ -459,6 +747,10 @@ pub fn generate_rust_code_from_dars(dar_paths: &[&str], output_path: &str) -> Re
                 .collect();
 
             for ddt in &module.data_types {
+                // Only serializable types can appear on the ledger.
+                if !ddt.serializable {
+                    continue;
+                }
                 match &ddt.data_cons {
                     Some(DataCons::Record(_)) => {
                         let name = resolve_interned_dotted_name(ddt.name_interned_dname, package)
@@ -469,33 +761,40 @@ pub fn generate_rust_code_from_dars(dar_paths: &[&str], output_path: &str) -> Re
                         if let Ok(rep) =
                             DamlRecordRep::try_from_record(ddt, module, package, &ctx, is_template)
                         {
-                            all_records.push(rep);
+                            collected.records.push((rep, is_sdk));
                         }
                     }
                     Some(DataCons::Variant(_)) => {
                         if let Ok(rep) =
                             DamlVariantRep::try_from_variant(ddt, module, package, &ctx)
                         {
-                            all_variants.push(rep);
+                            collected.variants.push((rep, is_sdk));
                         }
                     }
                     Some(DataCons::Enum(_)) => {
                         if let Ok(rep) = DamlEnumRep::try_from_enum(ddt, module, package, &ctx) {
-                            all_enums.push(rep);
+                            collected.enums.push((rep, is_sdk));
                         }
                     }
-                    _ => {} // Skip interfaces and None
+                    _ => {} // Interfaces have no data, and None is malformed
                 }
             }
             for syn in &module.synonyms {
-                if let Ok(rep) = DamlTypeAliasRep::try_from_synonym(syn, module, package, &ctx) {
-                    all_aliases.push(rep);
+                if let Ok(rep) = DamlTypeAliasRep::try_from_synonym(syn, module, package, &ctx)
+                    && resolves_cleanly(&rep.target_type)
+                {
+                    collected.aliases.push((rep, is_sdk));
                 }
             }
         }
     }
 
-    // Phase 2: Resolve recursive types
+    // Phase 2: Keep user types and the SDK types they use; box recursive fields
+    let collected = collected.retain_reachable();
+    let mut all_records: Vec<DamlRecordRep> =
+        collected.records.into_iter().map(|(r, _)| r).collect();
+    let mut all_variants: Vec<DamlVariantRep> =
+        collected.variants.into_iter().map(|(v, _)| v).collect();
     resolve_recursive_types(&mut all_records, &mut all_variants);
 
     // Phase 3: Build ModuleTree and generate tokens
@@ -506,22 +805,17 @@ pub fn generate_rust_code_from_dars(dar_paths: &[&str], output_path: &str) -> Re
     for v in all_variants {
         tree.insert_variant(v);
     }
-    for e in all_enums {
+    for (e, _) in collected.enums {
         tree.insert_enum(e);
     }
-    for a in all_aliases {
+    for (a, _) in collected.aliases {
         tree.insert_type_alias(a);
     }
 
     let tokens = tree.to_token_stream(&[]);
     let syntax_tree =
         syn::parse2(tokens).context("Failed to parse generated tokens into syntax tree")?;
-    let code = prettyplease::unparse(&syntax_tree);
-
-    let mut output = File::create(output_path)
-        .with_context(|| format!("Failed to create output file '{}'", output_path))?;
-    write!(output, "{}", code).with_context(|| "Failed to write generated code to output file")?;
-    Ok(())
+    Ok(prettyplease::unparse(&syntax_tree))
 }
 
 /// Backward-compatible wrapper for single DAR.
@@ -537,68 +831,90 @@ pub fn generate_rust_structs_from_dar(dar_path: &str, output_path: &str) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tracing::info;
+    use std::path::PathBuf;
+
+    fn crate_root() -> PathBuf {
+        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap())
+    }
+
+    /// Generates `generated/<output>` from the given DARs (paths relative to
+    /// the crate root). The `generated-check` crate compiles every file in
+    /// `generated/`, and CI fails if a test run changes one.
+    fn generate(dars: &[&str], output: &str) -> String {
+        let dar_paths: Vec<PathBuf> = dars
+            .iter()
+            .map(|d| {
+                let p = crate_root().join(d);
+                assert!(
+                    p.exists(),
+                    "{} is missing; build the example DARs first with `just build-dars`",
+                    p.display()
+                );
+                p
+            })
+            .collect();
+        let dar_strs: Vec<&str> = dar_paths
+            .iter()
+            .map(|p| p.to_str().expect("DAR path is not valid UTF-8"))
+            .collect();
+        let output_path = crate_root().join("generated").join(output);
+        generate_rust_code_from_dars(
+            &dar_strs,
+            output_path
+                .to_str()
+                .expect("Output path is not valid UTF-8"),
+        )
+        .unwrap_or_else(|e| panic!("Failed to generate {output}: {e:#}"));
+        let contents = std::fs::read_to_string(output_path).expect("Output file not found");
+        assert!(!contents.is_empty(), "Output file is empty");
+        contents
+    }
 
     #[test]
     fn test_generate_rust_structs_from_dar() {
         let _ = tracing_subscriber::fmt().with_test_writer().try_init();
-        let crate_root = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-        info!("Crate root: {}", crate_root);
-        let dar_path = std::path::PathBuf::from(&crate_root)
-            .join("_daml")
-            .join("daml-ticketoffer")
-            .join("main")
-            .join(".daml")
-            .join("dist")
-            .join("daml-ticketoffer-0.0.1.dar")
-            .canonicalize()
-            .expect("Failed to canonicalize package_root");
-        let output_path = std::path::PathBuf::from(&crate_root)
-            .join("generated")
-            .join("ticketoffer_structs.rs");
-        let result = generate_rust_structs_from_dar(
-            dar_path.to_str().expect("DAR path is not valid UTF-8"),
-            output_path
-                .to_str()
-                .expect("Output path is not valid UTF-8"),
+        generate(
+            &["_daml/daml-ticketoffer/main/.daml/dist/daml-ticketoffer-0.0.1.dar"],
+            "ticketoffer_structs.rs",
         );
-        assert!(
-            result.is_ok(),
-            "Failed to generate Rust structs from DAR: {:?}",
-            result.err()
-        );
-        let contents = std::fs::read_to_string(output_path).expect("Output file not found");
-        assert!(!contents.is_empty(), "Output file is empty");
     }
 
     #[test]
     fn test_generate_from_nested_dar() {
-        let crate_root = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-        let dar_path = std::path::PathBuf::from(&crate_root)
-            .join("_daml")
-            .join("daml-nested-test")
-            .join("main")
-            .join(".daml")
-            .join("dist")
-            .join("daml-nested-test-0.0.1.dar")
-            .canonicalize()
-            .expect("Failed to canonicalize nested test DAR path");
-        let output_path = std::path::PathBuf::from(&crate_root)
-            .join("generated")
-            .join("nested_test_structs.rs");
-        let result = generate_rust_code_from_dar(
-            dar_path.to_str().expect("DAR path is not valid UTF-8"),
-            output_path
-                .to_str()
-                .expect("Output path is not valid UTF-8"),
+        generate(
+            &["_daml/daml-nested-test/main/.daml/dist/daml-nested-test-0.0.1.dar"],
+            "nested_test_structs.rs",
         );
+    }
+
+    // The Splice token-standard DARs are checked in (tests/fixtures/splice),
+    // so these run without the Daml SDK. They cover interfaces, records
+    // inside containers, data-carrying variants, stdlib types (RelTime) and
+    // Daml-LF 2.3 package import tables.
+
+    #[test]
+    fn test_generate_splice_holding_v1() {
+        let code = generate(
+            &["tests/fixtures/splice/splice-api-token-holding-v1-1.0.0.dar"],
+            "splice_holding_v1.rs",
+        );
+        // RelTime lives in a stdlib package; it must be generated, not just referenced.
+        assert!(code.contains("pub mod daml_stdlib_da_time_types"));
+        assert!(code.contains("pub struct RelTime"));
+    }
+
+    #[test]
+    fn test_generate_splice_dummy_holding() {
+        let code = generate(
+            &["tests/fixtures/splice/splice-token-test-dummy-holding-0.0.6.dar"],
+            "splice_dummy_holding.rs",
+        );
+        // References to types in other packages must point at the package
+        // that defines them, including Daml-LF 2.3 import-table references.
         assert!(
-            result.is_ok(),
-            "Failed to generate Rust code from nested DAR: {:?}",
-            result.err()
+            code.contains(
+                "splice_api_token_holding_v1::splice::api::token::holdingv1::InstrumentId"
+            )
         );
-        let contents = std::fs::read_to_string(&output_path).expect("Output file not found");
-        assert!(!contents.is_empty(), "Output file is empty");
-        println!("Generated nested test output:\n{}", contents);
     }
 }

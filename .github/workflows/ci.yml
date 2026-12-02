@@ -42,9 +42,41 @@ jobs:
       - name: Build
         run: cargo build --all-targets --locked
 
-      # Compile tests but don't run them: they read DARs built with dpm.
-      - name: Compile tests
-        run: cargo test --no-run --locked
-
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
+
+      # The example DARs in _daml/ are built with the Daml SDK's dpm. The
+      # Splice DARs in tests/fixtures/ are checked in and need no SDK.
+      - name: Install Daml SDK (dpm)
+        run: |
+          curl -fsSL https://get.digitalasset.com/install/install.sh | sh
+          echo "$HOME/.dpm/bin" >> "$GITHUB_PATH"
+
+      - name: Build example DARs
+        run: |
+          (cd _daml/daml-ticketoffer && dpm build --all)
+          (cd _daml/daml-nested-test && dpm build --all)
+
+      # The tests regenerate generated/*.rs from the DARs.
+      - name: Test
+        run: cargo test --locked
+
+      # Compiles every generated file with the dependencies users add, and
+      # round-trips some of the types through Ledger API values.
+      - name: Generated code compiles
+        run: cargo test -p generated-check --locked
+
+      - name: Generated code is up to date
+        run: |
+          if ! git diff --exit-code -- generated/; then
+            echo "::error::generated/ is out of date; run 'just test' and commit the result"
+            exit 1
+          fi
+
+      # On failure, the regenerated files can be downloaded and committed.
+      - name: Upload regenerated code
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated
+          path: generated/
