@@ -57,6 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   be expressed (such as anonymous structs) are skipped.
 
 ### Changed
+- Generated code names only `daml-codegen-runtime`: paths are
+  `::daml_codegen_runtime::ledger_api`, `::daml_codegen_runtime::daml_type_rep`
+  and `::daml_codegen_runtime::serde` (with `#[serde(crate = ...)]`), and the
+  runtime now re-exports `serde`. Users add one dependency instead of four,
+  and the git tags of `ledger-api` and `daml-type-rep` can no longer drift from
+  the runtime's. `generated-check` now depends on the runtime alone, which
+  proves it.
 - The generator now writes the `LapiAccess`, `ToCreateArguments` and
   `DamlValue` impls itself instead of using the `derive-lapi-access` macros, so
   the generated code no longer depends on that crate. The impls use the Daml

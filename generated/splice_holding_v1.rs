@@ -6,24 +6,37 @@ pub mod daml_stdlib_da_time_types {
         pub mod time {
             #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
             pub mod types {
-                use daml_type_rep::built_in_types::*;
-                use daml_type_rep::lapi_access::LapiAccess as _;
-                use daml_type_rep::lapi_access::ToCreateArguments as _;
-                #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+                use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
+                #[derive(
+                    Debug,
+                    Clone,
+                    PartialEq,
+                    Eq,
+                    PartialOrd,
+                    Ord,
+                    ::daml_codegen_runtime::serde::Serialize
+                )]
+                #[serde(crate = "::daml_codegen_runtime::serde")]
                 pub struct RelTime {
                     pub microseconds: DamlInt,
                 }
-                impl ::daml_type_rep::built_in_types::DamlValue for RelTime {}
-                impl ::daml_type_rep::lapi_access::LapiAccess for RelTime {
-                    fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                        ::ledger_api::v2::Value {
+                impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                for RelTime {}
+                impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                for RelTime {
+                    fn to_lapi_value(
+                        &self,
+                    ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                        ::daml_codegen_runtime::ledger_api::v2::Value {
                             sum: ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                     record_id: ::core::option::Option::None,
                                     fields: ::std::vec![
-                                        ::ledger_api::v2::RecordField { label : "microseconds"
-                                        .to_string(), value :
-                                        ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                        ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                        : "microseconds".to_string(), value :
+                                        ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                         self.microseconds)), },
                                     ],
                                 }),
@@ -32,10 +45,12 @@ pub mod daml_stdlib_da_time_types {
                     }
                     #[allow(unused_variables)]
                     fn from_lapi_value(
-                        value: &::ledger_api::v2::Value,
+                        value: &::daml_codegen_runtime::ledger_api::v2::Value,
                     ) -> ::core::option::Option<Self> {
                         let ::core::option::Option::Some(
-                            ::ledger_api::v2::value::Sum::Record(rec),
+                            ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                rec,
+                            ),
                         ) = &value.sum else {
                             return ::core::option::Option::None;
                         };
@@ -49,7 +64,7 @@ pub mod daml_stdlib_da_time_types {
                                         rec.fields.get(0usize).filter(|f| f.label.is_empty())
                                     })
                                     .and_then(|f| f.value.as_ref())?;
-                                <DamlInt as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                <DamlInt as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                     v,
                                 )?
                             },
@@ -68,17 +83,30 @@ pub mod ghc_stdlib_da_internal_template {
         pub mod internal {
             #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
             pub mod template {
-                use daml_type_rep::built_in_types::*;
-                use daml_type_rep::lapi_access::LapiAccess as _;
-                use daml_type_rep::lapi_access::ToCreateArguments as _;
-                #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+                use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
+                #[derive(
+                    Debug,
+                    Clone,
+                    PartialEq,
+                    Eq,
+                    PartialOrd,
+                    Ord,
+                    ::daml_codegen_runtime::serde::Serialize
+                )]
+                #[serde(crate = "::daml_codegen_runtime::serde")]
                 pub struct Archive {}
-                impl ::daml_type_rep::built_in_types::DamlValue for Archive {}
-                impl ::daml_type_rep::lapi_access::LapiAccess for Archive {
-                    fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                        ::ledger_api::v2::Value {
+                impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                for Archive {}
+                impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                for Archive {
+                    fn to_lapi_value(
+                        &self,
+                    ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                        ::daml_codegen_runtime::ledger_api::v2::Value {
                             sum: ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                     record_id: ::core::option::Option::None,
                                     fields: ::std::vec![],
                                 }),
@@ -87,10 +115,12 @@ pub mod ghc_stdlib_da_internal_template {
                     }
                     #[allow(unused_variables)]
                     fn from_lapi_value(
-                        value: &::ledger_api::v2::Value,
+                        value: &::daml_codegen_runtime::ledger_api::v2::Value,
                     ) -> ::core::option::Option<Self> {
                         let ::core::option::Option::Some(
-                            ::ledger_api::v2::value::Sum::Record(rec),
+                            ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                rec,
+                            ),
                         ) = &value.sum else {
                             return ::core::option::Option::None;
                         };
@@ -111,9 +141,9 @@ pub mod splice_api_token_holding_v1 {
             pub mod token {
                 #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
                 pub mod holdingv1 {
-                    use daml_type_rep::built_in_types::*;
-                    use daml_type_rep::lapi_access::LapiAccess as _;
-                    use daml_type_rep::lapi_access::ToCreateArguments as _;
+                    use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+                    use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+                    use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
                     #[derive(
                         Debug,
                         Clone,
@@ -121,8 +151,9 @@ pub mod splice_api_token_holding_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct HoldingView {
                         pub owner: DamlParty,
                         #[serde(rename = "instrumentId")]
@@ -131,29 +162,37 @@ pub mod splice_api_token_holding_v1 {
                         pub lock: DamlOptional<Lock>,
                         pub meta: super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for HoldingView {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for HoldingView {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for HoldingView {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for HoldingView {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "owner".to_string(),
-                                            value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.owner)), }, ::ledger_api::v2::RecordField { label :
-                                            "instrumentId".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.instrument_id)), }, ::ledger_api::v2::RecordField {
-                                            label : "amount".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.amount)), }, ::ledger_api::v2::RecordField { label :
-                                            "lock".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.lock)), }, ::ledger_api::v2::RecordField { label :
-                                            "meta".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "owner".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.owner)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "instrumentId".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.instrument_id)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "amount".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.amount)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "lock".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.lock)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "meta".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.meta)), },
                                         ],
                                     }),
@@ -162,10 +201,12 @@ pub mod splice_api_token_holding_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -179,7 +220,7 @@ pub mod splice_api_token_holding_v1 {
                                             rec.fields.get(0usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -192,7 +233,7 @@ pub mod splice_api_token_holding_v1 {
                                             rec.fields.get(1usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <InstrumentId as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <InstrumentId as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -205,7 +246,7 @@ pub mod splice_api_token_holding_v1 {
                                             rec.fields.get(2usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <DamlDecimal as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <DamlDecimal as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -221,12 +262,12 @@ pub mod splice_api_token_holding_v1 {
                                     ::core::option::Option::Some(v) => {
                                         <DamlOptional<
                                             Lock,
-                                        > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                        > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                             v,
                                         )?
                                     }
                                     ::core::option::Option::None => {
-                                        ::daml_type_rep::built_in_types::DamlOptional::new(
+                                        ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlOptional::new(
                                             ::core::option::Option::None,
                                         )
                                     }
@@ -240,7 +281,7 @@ pub mod splice_api_token_holding_v1 {
                                             rec.fields.get(4usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <super::super::super::super::super::splice_api_token_metadata_v1::splice::api::token::metadatav1::Metadata as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -254,8 +295,9 @@ pub mod splice_api_token_holding_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct Lock {
                         pub holders: DamlList<DamlParty>,
                         #[serde(rename = "expiresAt")]
@@ -266,26 +308,33 @@ pub mod splice_api_token_holding_v1 {
                         >,
                         pub context: DamlOptional<DamlText>,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for Lock {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for Lock {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for Lock {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for Lock {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "holders"
-                                            .to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.holders)), }, ::ledger_api::v2::RecordField { label :
-                                            "expiresAt".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.expires_at)), }, ::ledger_api::v2::RecordField { label
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "holders".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.holders)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "expiresAt".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.expires_at)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
                                             : "expiresAfter".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.expires_after)), }, ::ledger_api::v2::RecordField {
-                                            label : "context".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.expires_after)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "context".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.context)), },
                                         ],
                                     }),
@@ -294,10 +343,12 @@ pub mod splice_api_token_holding_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -313,7 +364,7 @@ pub mod splice_api_token_holding_v1 {
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlList<
                                         DamlParty,
-                                    > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -329,12 +380,12 @@ pub mod splice_api_token_holding_v1 {
                                     ::core::option::Option::Some(v) => {
                                         <DamlOptional<
                                             DamlTimestamp,
-                                        > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                        > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                             v,
                                         )?
                                     }
                                     ::core::option::Option::None => {
-                                        ::daml_type_rep::built_in_types::DamlOptional::new(
+                                        ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlOptional::new(
                                             ::core::option::Option::None,
                                         )
                                     }
@@ -351,12 +402,12 @@ pub mod splice_api_token_holding_v1 {
                                     ::core::option::Option::Some(v) => {
                                         <DamlOptional<
                                             super::super::super::super::super::daml_stdlib_da_time_types::da::time::types::RelTime,
-                                        > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                        > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                             v,
                                         )?
                                     }
                                     ::core::option::Option::None => {
-                                        ::daml_type_rep::built_in_types::DamlOptional::new(
+                                        ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlOptional::new(
                                             ::core::option::Option::None,
                                         )
                                     }
@@ -373,12 +424,12 @@ pub mod splice_api_token_holding_v1 {
                                     ::core::option::Option::Some(v) => {
                                         <DamlOptional<
                                             DamlText,
-                                        > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                        > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                             v,
                                         )?
                                     }
                                     ::core::option::Option::None => {
-                                        ::daml_type_rep::built_in_types::DamlOptional::new(
+                                        ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlOptional::new(
                                             ::core::option::Option::None,
                                         )
                                     }
@@ -393,26 +444,32 @@ pub mod splice_api_token_holding_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct InstrumentId {
                         pub admin: DamlParty,
                         pub id: DamlText,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for InstrumentId {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for InstrumentId {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for InstrumentId {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for InstrumentId {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "admin".to_string(),
-                                            value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.admin)), }, ::ledger_api::v2::RecordField { label :
-                                            "id".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "admin".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.admin)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "id".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.id)), },
                                         ],
                                     }),
@@ -421,10 +478,12 @@ pub mod splice_api_token_holding_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -438,7 +497,7 @@ pub mod splice_api_token_holding_v1 {
                                             rec.fields.get(0usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -451,7 +510,7 @@ pub mod splice_api_token_holding_v1 {
                                             rec.fields.get(1usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <DamlText as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <DamlText as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -467,8 +526,9 @@ pub mod splice_api_token_holding_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub enum Holding {}
                     impl ::daml_codegen_runtime::HasTypeId for Holding {
                         const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {
@@ -506,9 +566,9 @@ pub mod splice_api_token_metadata_v1 {
             pub mod token {
                 #[allow(non_snake_case, non_camel_case_types, unused_imports, dead_code)]
                 pub mod metadatav1 {
-                    use daml_type_rep::built_in_types::*;
-                    use daml_type_rep::lapi_access::LapiAccess as _;
-                    use daml_type_rep::lapi_access::ToCreateArguments as _;
+                    use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+                    use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+                    use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
                     #[derive(
                         Debug,
                         Clone,
@@ -516,24 +576,27 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct ChoiceExecutionMetadata {
                         pub meta: Metadata,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
                     for ChoiceExecutionMetadata {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
                     for ChoiceExecutionMetadata {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "meta".to_string(),
-                                            value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "meta".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.meta)), },
                                         ],
                                     }),
@@ -542,10 +605,12 @@ pub mod splice_api_token_metadata_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -559,7 +624,7 @@ pub mod splice_api_token_metadata_v1 {
                                             rec.fields.get(0usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <Metadata as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <Metadata as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -573,26 +638,32 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct ExtraArgs {
                         pub context: ChoiceContext,
                         pub meta: Metadata,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for ExtraArgs {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for ExtraArgs {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for ExtraArgs {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for ExtraArgs {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "context"
-                                            .to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
-                                            self.context)), }, ::ledger_api::v2::RecordField { label :
-                                            "meta".to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "context".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            self.context)), },
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "meta".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.meta)), },
                                         ],
                                     }),
@@ -601,10 +672,12 @@ pub mod splice_api_token_metadata_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -618,7 +691,7 @@ pub mod splice_api_token_metadata_v1 {
                                             rec.fields.get(0usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <ChoiceContext as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <ChoiceContext as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -631,7 +704,7 @@ pub mod splice_api_token_metadata_v1 {
                                             rec.fields.get(1usize).filter(|f| f.label.is_empty())
                                         })
                                         .and_then(|f| f.value.as_ref())?;
-                                    <Metadata as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    <Metadata as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -645,22 +718,27 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct Metadata {
                         pub values: DamlTextMap<DamlText>,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for Metadata {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for Metadata {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for Metadata {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for Metadata {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "values"
-                                            .to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "values".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.values)), },
                                         ],
                                     }),
@@ -669,10 +747,12 @@ pub mod splice_api_token_metadata_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -688,7 +768,7 @@ pub mod splice_api_token_metadata_v1 {
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlTextMap<
                                         DamlText,
-                                    > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -702,22 +782,27 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct ChoiceContext {
                         pub values: DamlTextMap<AnyValue>,
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for ChoiceContext {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for ChoiceContext {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for ChoiceContext {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for ChoiceContext {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![
-                                            ::ledger_api::v2::RecordField { label : "values"
-                                            .to_string(), value :
-                                            ::core::option::Option::Some(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
+                                            ::daml_codegen_runtime::ledger_api::v2::RecordField { label
+                                            : "values".to_string(), value :
+                                            ::core::option::Option::Some(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&
                                             self.values)), },
                                         ],
                                     }),
@@ -726,10 +811,12 @@ pub mod splice_api_token_metadata_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -745,7 +832,7 @@ pub mod splice_api_token_metadata_v1 {
                                         .and_then(|f| f.value.as_ref())?;
                                     <DamlTextMap<
                                         AnyValue,
-                                    > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                    > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                         v,
                                     )?
                                 },
@@ -759,15 +846,20 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub struct AnyContractView {}
-                    impl ::daml_type_rep::built_in_types::DamlValue for AnyContractView {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for AnyContractView {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            ::ledger_api::v2::Value {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for AnyContractView {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for AnyContractView {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                                         record_id: ::core::option::Option::None,
                                         fields: ::std::vec![],
                                     }),
@@ -776,10 +868,12 @@ pub mod splice_api_token_metadata_v1 {
                         }
                         #[allow(unused_variables)]
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Record(rec),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(
+                                    rec,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -793,8 +887,9 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub enum AnyValue {
                         AV_Text(DamlText),
                         AV_Int(DamlInt),
@@ -810,14 +905,21 @@ pub mod splice_api_token_metadata_v1 {
                         AV_List(DamlList<AnyValue>),
                         AV_Map(DamlTextMap<AnyValue>),
                     }
-                    impl ::daml_type_rep::built_in_types::DamlValue for AnyValue {}
-                    impl ::daml_type_rep::lapi_access::LapiAccess for AnyValue {
-                        fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                            let (constructor, value): (&str, ::ledger_api::v2::Value) = match self {
+                    impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue
+                    for AnyValue {}
+                    impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess
+                    for AnyValue {
+                        fn to_lapi_value(
+                            &self,
+                        ) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                            let (
+                                constructor,
+                                value,
+                            ): (&str, ::daml_codegen_runtime::ledger_api::v2::Value) = match self {
                                 Self::AV_Text(payload) => {
                                     (
                                         "AV_Text",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -825,7 +927,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Int(payload) => {
                                     (
                                         "AV_Int",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -833,7 +935,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Decimal(payload) => {
                                     (
                                         "AV_Decimal",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -841,7 +943,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Bool(payload) => {
                                     (
                                         "AV_Bool",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -849,7 +951,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Date(payload) => {
                                     (
                                         "AV_Date",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -857,7 +959,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Time(payload) => {
                                     (
                                         "AV_Time",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -865,7 +967,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_RelTime(payload) => {
                                     (
                                         "AV_RelTime",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -873,7 +975,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Party(payload) => {
                                     (
                                         "AV_Party",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -881,7 +983,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_ContractId(payload) => {
                                     (
                                         "AV_ContractId",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -889,7 +991,7 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_List(payload) => {
                                     (
                                         "AV_List",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
@@ -897,16 +999,16 @@ pub mod splice_api_token_metadata_v1 {
                                 Self::AV_Map(payload) => {
                                     (
                                         "AV_Map",
-                                        ::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
+                                        ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(
                                             &*payload,
                                         ),
                                     )
                                 }
                             };
-                            ::ledger_api::v2::Value {
+                            ::daml_codegen_runtime::ledger_api::v2::Value {
                                 sum: ::core::option::Option::Some(
-                                    ::ledger_api::v2::value::Sum::Variant(
-                                        ::std::boxed::Box::new(::ledger_api::v2::Variant {
+                                    ::daml_codegen_runtime::ledger_api::v2::value::Sum::Variant(
+                                        ::std::boxed::Box::new(::daml_codegen_runtime::ledger_api::v2::Variant {
                                             variant_id: ::core::option::Option::None,
                                             constructor: constructor.to_string(),
                                             value: ::core::option::Option::Some(
@@ -918,10 +1020,12 @@ pub mod splice_api_token_metadata_v1 {
                             }
                         }
                         fn from_lapi_value(
-                            value: &::ledger_api::v2::Value,
+                            value: &::daml_codegen_runtime::ledger_api::v2::Value,
                         ) -> ::core::option::Option<Self> {
                             let ::core::option::Option::Some(
-                                ::ledger_api::v2::value::Sum::Variant(var),
+                                ::daml_codegen_runtime::ledger_api::v2::value::Sum::Variant(
+                                    var,
+                                ),
                             ) = &value.sum else {
                                 return ::core::option::Option::None;
                             };
@@ -930,7 +1034,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Text(
-                                            <DamlText as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlText as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -940,7 +1044,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Int(
-                                            <DamlInt as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlInt as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -950,7 +1054,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Decimal(
-                                            <DamlDecimal as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlDecimal as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -960,7 +1064,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Bool(
-                                            <DamlBool as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlBool as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -970,7 +1074,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Date(
-                                            <DamlDate as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlDate as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -980,7 +1084,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Time(
-                                            <DamlTimestamp as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlTimestamp as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -990,7 +1094,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_RelTime(
-                                            <super::super::super::super::super::daml_stdlib_da_time_types::da::time::types::RelTime as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <super::super::super::super::super::daml_stdlib_da_time_types::da::time::types::RelTime as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -1000,7 +1104,7 @@ pub mod splice_api_token_metadata_v1 {
                                     let payload = var.value.as_deref()?;
                                     ::core::option::Option::Some(
                                         Self::AV_Party(
-                                            <DamlParty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            <DamlParty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -1012,7 +1116,7 @@ pub mod splice_api_token_metadata_v1 {
                                         Self::AV_ContractId(
                                             <::daml_codegen_runtime::ContractId<
                                                 AnyContract,
-                                            > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -1024,7 +1128,7 @@ pub mod splice_api_token_metadata_v1 {
                                         Self::AV_List(
                                             <DamlList<
                                                 AnyValue,
-                                            > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -1036,7 +1140,7 @@ pub mod splice_api_token_metadata_v1 {
                                         Self::AV_Map(
                                             <DamlTextMap<
                                                 AnyValue,
-                                            > as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
+                                            > as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(
                                                 payload,
                                             )?,
                                         ),
@@ -1058,8 +1162,9 @@ pub mod splice_api_token_metadata_v1 {
                         Eq,
                         PartialOrd,
                         Ord,
-                        serde::Serialize
+                        ::daml_codegen_runtime::serde::Serialize
                     )]
+                    #[serde(crate = "::daml_codegen_runtime::serde")]
                     pub enum AnyContract {}
                     impl ::daml_codegen_runtime::HasTypeId for AnyContract {
                         const TYPE_ID: ::daml_codegen_runtime::TypeId = ::daml_codegen_runtime::TypeId {

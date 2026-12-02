@@ -626,9 +626,6 @@ name = "generated-check"
 version = "0.0.0"
 dependencies = [
  "daml-codegen-runtime",
- "daml-type-rep",
- "ledger-api",
- "serde",
 ]
 
 [[package]]

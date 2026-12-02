@@ -1,5 +1,6 @@
 //! Round-trips generated types through Ledger API values.
 
+use daml_codegen_runtime::{daml_type_rep, ledger_api};
 use daml_type_rep::built_in_types::*;
 use daml_type_rep::lapi_access::LapiAccess;
 use generated_check::splice_holding_v1::daml_stdlib_da_time_types::da::time::types::RelTime;

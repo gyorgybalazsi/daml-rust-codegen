@@ -4,12 +4,12 @@ Generates Rust types from Daml DAR packages: one struct per template and choice
 record, plus the nested records, variants, enums, type aliases, and generic
 types they use, laid out in modules that mirror the Daml packages and modules.
 
-The generated code targets the Canton Ledger API v2. It uses two crates from
-[canton-event-graph-syncer](https://github.com/gyorgybalazsi/canton-event-graph-syncer),
+The generated code targets the Canton Ledger API v2. It depends on one crate,
+this repository's `daml-codegen-runtime` (typed contract IDs, template and
+interface IDs, choices), which re-exports the two crates it builds on from
+[canton-event-graph-syncer](https://github.com/gyorgybalazsi/canton-event-graph-syncer):
 `ledger-api` (gRPC bindings) and `daml-type-rep` (Daml built-in types and the
-`LapiAccess` / `ToCreateArguments` traits), plus this repository's
-`daml-codegen-runtime` crate (typed contract IDs, template and interface IDs,
-choices). Every generated type implements `LapiAccess` (conversion to and from
+`LapiAccess` / `ToCreateArguments` traits). Every generated type implements `LapiAccess` (conversion to and from
 Ledger API values).
 
 Only serializable types are generated. Types from the Daml standard library
@@ -36,15 +36,18 @@ cargo run --release -- --dar path/to/model.dar -o model.rs
 Pass `--dar` more than once to generate code for several DARs into one file
 (`just codegen model.rs a.dar b.dar` does the same).
 
-To use the output, add the crates it depends on to your project:
+To use the output, add the runtime crate to your project. The generated code
+names no other crate: the runtime re-exports `ledger-api`, `daml-type-rep` and
+`serde`, so their versions always match what the code was generated for.
 
 ```toml
 [dependencies]
-ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
-daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
-daml-codegen-runtime = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen" }
-serde = { version = "1", features = ["derive"] }
+daml-codegen-runtime = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen", tag = "v0.2.0" }
 ```
+
+`v0.2.0` is the first release with the runtime crate; until it is tagged, use
+`branch = "main"`. To use those crates in your own code, import them through the runtime:
+`use daml_codegen_runtime::{daml_type_rep, ledger_api};`.
 
 and include the file, for example with `include!("model.rs");` or by
 copying it into `src/`.

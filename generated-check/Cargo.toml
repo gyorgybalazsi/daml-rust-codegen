@@ -6,7 +6,6 @@ publish = false
 description = "Compiles every file in generated/, so CI catches generated code that doesn't build"
 
 [dependencies]
-ledger-api = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
-daml-type-rep = { git = "https://github.com/gyorgybalazsi/canton-event-graph-syncer", tag = "v0.2.1" }
+# The generated code names only the runtime crate, which re-exports
+# ledger-api, daml-type-rep and serde.
 daml-codegen-runtime = { path = "../runtime" }
-serde = { version = "1", features = ["derive"] }

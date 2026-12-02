@@ -94,9 +94,9 @@ impl ModuleTree {
         // its full path, so Daml types named `Record`, `Value`, etc. can't clash.
         if self.has_types() {
             tokens.extend(quote! {
-                use daml_type_rep::built_in_types::*;
-                use daml_type_rep::lapi_access::LapiAccess as _;
-                use daml_type_rep::lapi_access::ToCreateArguments as _;
+                use ::daml_codegen_runtime::daml_type_rep::built_in_types::*;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess as _;
+                use ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments as _;
             });
         }
 
@@ -144,7 +144,7 @@ fn lapi_generics(params: &[Ident]) -> TokenStream {
     if params.is_empty() {
         quote!()
     } else {
-        quote!(<#(#params: ::daml_type_rep::lapi_access::LapiAccess + ::daml_type_rep::built_in_types::DamlValue),*>)
+        quote!(<#(#params: ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess + ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue),*>)
     }
 }
 
@@ -171,9 +171,9 @@ fn is_optional(t: &ResolvedType) -> bool {
 /// Encodes `value_expr` (an expression of the field's Rust type) as a Ledger API value.
 fn encode_expr(t: &ResolvedType, value_expr: TokenStream) -> TokenStream {
     if t.boxed {
-        quote!(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&*#value_expr))
+        quote!(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&*#value_expr))
     } else {
-        quote!(::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&#value_expr))
+        quote!(::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess::to_lapi_value(&#value_expr))
     }
 }
 
@@ -181,8 +181,7 @@ fn encode_expr(t: &ResolvedType, value_expr: TokenStream) -> TokenStream {
 /// `None` from the enclosing function on mismatch.
 fn decode_expr(t: &ResolvedType, current_module: &[String], value: TokenStream) -> TokenStream {
     let ty = unboxed_type_tokens(t, current_module);
-    let decoded =
-        quote!(<#ty as ::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(#value)?);
+    let decoded = quote!(<#ty as ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess>::from_lapi_value(#value)?);
     if t.boxed {
         quote!(::std::boxed::Box::new(#decoded))
     } else {
@@ -224,7 +223,7 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
 
         let encoded = encode_expr(&f.resolved_type, quote!(self.#field_ident));
         encode_fields.push(quote! {
-            ::ledger_api::v2::RecordField {
+            ::daml_codegen_runtime::ledger_api::v2::RecordField {
                 label: #original_name.to_string(),
                 value: ::core::option::Option::Some(#encoded),
             }
@@ -246,7 +245,7 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
             quote! {
                 #field_ident: match #find {
                     ::core::option::Option::Some(v) => #decoded,
-                    ::core::option::Option::None => ::daml_type_rep::built_in_types::DamlOptional::new(::core::option::Option::None),
+                    ::core::option::Option::None => ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlOptional::new(::core::option::Option::None),
                 }
             }
         } else {
@@ -267,9 +266,9 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
 
     let create_args = if record.is_template {
         quote! {
-            impl #impl_generics ::daml_type_rep::lapi_access::ToCreateArguments for #struct_name #ty_generics {
-                fn to_create_arguments(&self) -> ::ledger_api::v2::Record {
-                    ::ledger_api::v2::Record {
+            impl #impl_generics ::daml_codegen_runtime::daml_type_rep::lapi_access::ToCreateArguments for #struct_name #ty_generics {
+                fn to_create_arguments(&self) -> ::daml_codegen_runtime::ledger_api::v2::Record {
+                    ::daml_codegen_runtime::ledger_api::v2::Record {
                         record_id: ::core::option::Option::None,
                         fields: ::std::vec![#(#encode_fields,)*],
                     }
@@ -281,17 +280,18 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
     };
 
     quote! {
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, ::daml_codegen_runtime::serde::Serialize)]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub struct #struct_name #ty_generics {
             #(#field_tokens,)*
         }
 
-        impl #ty_generics ::daml_type_rep::built_in_types::DamlValue for #struct_name #ty_generics {}
+        impl #ty_generics ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue for #struct_name #ty_generics {}
 
-        impl #impl_generics ::daml_type_rep::lapi_access::LapiAccess for #struct_name #ty_generics {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                ::ledger_api::v2::Value {
-                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Record(::ledger_api::v2::Record {
+        impl #impl_generics ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess for #struct_name #ty_generics {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
+                    sum: ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(::daml_codegen_runtime::ledger_api::v2::Record {
                         record_id: ::core::option::Option::None,
                         fields: ::std::vec![#(#encode_fields,)*],
                     })),
@@ -299,8 +299,8 @@ fn generate_record_struct(record: &DamlRecordRep, current_module: &[String]) -> 
             }
 
             #[allow(unused_variables)]
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> ::core::option::Option<Self> {
-                let ::core::option::Option::Some(::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
+            fn from_lapi_value(value: &::daml_codegen_runtime::ledger_api::v2::Value) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Record(rec)) = &value.sum else {
                     return ::core::option::Option::None;
                 };
                 ::core::option::Option::Some(Self {
@@ -408,7 +408,8 @@ fn generate_interface(interface: &DamlInterfaceRep, current_module: &[String]) -
     );
     quote! {
         #[doc = #doc]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, ::daml_codegen_runtime::serde::Serialize)]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub enum #name {}
 
         impl ::daml_codegen_runtime::HasTypeId for #name {
@@ -452,8 +453,8 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
         if is_unit_payload(&c.payload) {
             constructor_tokens.push(quote!(#ctor_name));
             encode_arms.push(quote! {
-                Self::#ctor_name => (#original, ::ledger_api::v2::Value {
-                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Unit(())),
+                Self::#ctor_name => (#original, ::daml_codegen_runtime::ledger_api::v2::Value {
+                    sum: ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Unit(())),
                 })
             });
             decode_arms.push(quote!(#original => ::core::option::Option::Some(Self::#ctor_name)));
@@ -473,21 +474,22 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
     }
 
     quote! {
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, ::daml_codegen_runtime::serde::Serialize)]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub enum #enum_name #ty_generics {
             #(#constructor_tokens,)*
         }
 
-        impl #ty_generics ::daml_type_rep::built_in_types::DamlValue for #enum_name #ty_generics {}
+        impl #ty_generics ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue for #enum_name #ty_generics {}
 
-        impl #impl_generics ::daml_type_rep::lapi_access::LapiAccess for #enum_name #ty_generics {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
-                let (constructor, value): (&str, ::ledger_api::v2::Value) = match self {
+        impl #impl_generics ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess for #enum_name #ty_generics {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
+                let (constructor, value): (&str, ::daml_codegen_runtime::ledger_api::v2::Value) = match self {
                     #(#encode_arms,)*
                 };
-                ::ledger_api::v2::Value {
-                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Variant(::std::boxed::Box::new(
-                        ::ledger_api::v2::Variant {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
+                    sum: ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Variant(::std::boxed::Box::new(
+                        ::daml_codegen_runtime::ledger_api::v2::Variant {
                             variant_id: ::core::option::Option::None,
                             constructor: constructor.to_string(),
                             value: ::core::option::Option::Some(::std::boxed::Box::new(value)),
@@ -496,8 +498,8 @@ fn generate_variant_enum(variant: &DamlVariantRep, current_module: &[String]) ->
                 }
             }
 
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> ::core::option::Option<Self> {
-                let ::core::option::Option::Some(::ledger_api::v2::value::Sum::Variant(var)) = &value.sum else {
+            fn from_lapi_value(value: &::daml_codegen_runtime::ledger_api::v2::Value) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Variant(var)) = &value.sum else {
                     return ::core::option::Option::None;
                 };
                 match var.constructor.as_str() {
@@ -515,28 +517,29 @@ fn generate_simple_enum(e: &DamlEnumRep) -> TokenStream {
     let names: Vec<&String> = e.constructors.iter().collect();
 
     quote! {
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, ::daml_codegen_runtime::serde::Serialize)]
+        #[serde(crate = "::daml_codegen_runtime::serde")]
         pub enum #enum_name {
             #(#constructors,)*
         }
 
-        impl ::daml_type_rep::built_in_types::DamlValue for #enum_name {}
+        impl ::daml_codegen_runtime::daml_type_rep::built_in_types::DamlValue for #enum_name {}
 
-        impl ::daml_type_rep::lapi_access::LapiAccess for #enum_name {
-            fn to_lapi_value(&self) -> ::ledger_api::v2::Value {
+        impl ::daml_codegen_runtime::daml_type_rep::lapi_access::LapiAccess for #enum_name {
+            fn to_lapi_value(&self) -> ::daml_codegen_runtime::ledger_api::v2::Value {
                 let constructor = match self {
                     #(Self::#constructors => #names,)*
                 };
-                ::ledger_api::v2::Value {
-                    sum: ::core::option::Option::Some(::ledger_api::v2::value::Sum::Enum(::ledger_api::v2::Enum {
+                ::daml_codegen_runtime::ledger_api::v2::Value {
+                    sum: ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Enum(::daml_codegen_runtime::ledger_api::v2::Enum {
                         enum_id: ::core::option::Option::None,
                         constructor: constructor.to_string(),
                     })),
                 }
             }
 
-            fn from_lapi_value(value: &::ledger_api::v2::Value) -> ::core::option::Option<Self> {
-                let ::core::option::Option::Some(::ledger_api::v2::value::Sum::Enum(e)) = &value.sum else {
+            fn from_lapi_value(value: &::daml_codegen_runtime::ledger_api::v2::Value) -> ::core::option::Option<Self> {
+                let ::core::option::Option::Some(::daml_codegen_runtime::ledger_api::v2::value::Sum::Enum(e)) = &value.sum else {
                     return ::core::option::Option::None;
                 };
                 match e.constructor.as_str() {
