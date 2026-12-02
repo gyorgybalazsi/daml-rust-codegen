@@ -90,3 +90,21 @@ fn variant_round_trip() {
     };
     assert_eq!(v.constructor, "AV_Bool");
 }
+
+#[test]
+fn types_named_like_prelude_items_round_trip() {
+    use generated_check::shadowing::shadowing::prelude::{Box, Option, Vec};
+    let value = Box {
+        label: Option {
+            value: DamlOptional::new(Some(DamlInt::new(7))),
+        },
+        inner: Vec::Boxed(std::boxed::Box::new(Box {
+            label: Option {
+                value: DamlOptional::new(None),
+            },
+            inner: Vec::Empty,
+        })),
+    };
+    let encoded = value.to_lapi_value();
+    assert_eq!(Box::from_lapi_value(&encoded), Some(value));
+}

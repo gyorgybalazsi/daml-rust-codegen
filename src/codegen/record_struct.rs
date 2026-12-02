@@ -1164,23 +1164,84 @@ mod tests {
         assert_eq!(order, ["bbb", "ccc", "aaa", "eee", "ddd"]);
     }
 
-    /// Prelude names are written with full paths in generated code, so Daml
-    /// types named `Option`, `Box`, `Some` or `None` can't shadow them.
+    /// Daml types named like Rust prelude items (`Option`, `Box`, `Some`,
+    /// `None`) must not break the generated code, which therefore writes
+    /// those with full paths. No DAR fixture has such types, so this builds
+    /// them directly and writes `generated/shadowing_structs.rs`, which the
+    /// `generated-check` crate compiles and round-trips.
     #[test]
-    fn generated_code_does_not_use_shadowable_prelude_names() {
-        let code = generate_rust_code_string(&[crate_root()
-            .join("tests/fixtures/splice/splice-token-test-dummy-holding-0.0.6.dar")
-            .to_str()
-            .unwrap()])
+    fn generated_code_survives_types_named_like_prelude_items() {
+        use crate::daml_custom_data_type_reps::record::{DamlRecordFieldRep, VariantConstructor};
+        let module = vec!["shadowing".to_string(), "Prelude".to_string()];
+        let local = |name: &str, boxed: bool| ResolvedType {
+            module_path: module.clone(),
+            type_name: name.to_string(),
+            type_args: vec![],
+            boxed,
+        };
+        let builtin = |name: &str, args: Vec<ResolvedType>| ResolvedType {
+            module_path: vec![],
+            type_name: name.to_string(),
+            type_args: args,
+            boxed: false,
+        };
+        let field = |name: &str, t: ResolvedType| DamlRecordFieldRep {
+            field_name: name.to_string(),
+            resolved_type: t,
+        };
+        let record = |name: &str, fields| DamlRecordRep {
+            module_path: module.clone(),
+            record_name: name.to_string(),
+            type_params: vec![],
+            fields,
+            is_template: false,
+            template: None,
+        };
+
+        let mut tree = ModuleTree::new();
+        tree.insert_record(record(
+            "Option",
+            vec![field(
+                "value",
+                builtin("DamlOptional", vec![builtin("DamlInt", vec![])]),
+            )],
+        ));
+        // Box -> Vec -> Box, broken by a boxed variant payload.
+        tree.insert_record(record(
+            "Box",
+            vec![
+                field("label", local("Option", false)),
+                field("inner", local("Vec", false)),
+            ],
+        ));
+        tree.insert_record(record("Some", vec![field("x", builtin("DamlInt", vec![]))]));
+        tree.insert_enum(DamlEnumRep {
+            module_path: module.clone(),
+            enum_name: "None".to_string(),
+            constructors: vec!["A".to_string(), "B".to_string()],
+        });
+        tree.insert_variant(DamlVariantRep {
+            module_path: module.clone(),
+            variant_name: "Vec".to_string(),
+            type_params: vec![],
+            constructors: vec![
+                VariantConstructor {
+                    name: "Boxed".to_string(),
+                    payload: local("Box", true),
+                },
+                VariantConstructor {
+                    name: "Empty".to_string(),
+                    payload: builtin("DamlUnit", vec![]),
+                },
+            ],
+        });
+
+        let tokens = tree.to_token_stream(&[]);
+        let code = prettyplease::unparse(&syn::parse2(tokens).unwrap());
+        std::fs::write(
+            crate_root().join("generated").join("shadowing_structs.rs"),
+            &code,
+        )
         .unwrap();
-        for line in code.lines().map(str::trim) {
-            for bad in ["Option<", "Some(", "None", "Box::new", "Box<", "vec!["] {
-                let bare = line.match_indices(bad).any(|(i, _)| {
-                    !line[..i].ends_with("::")
-                        && !line[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_')
-                });
-                assert!(!bare, "unqualified `{bad}` in generated line: {line}");
-            }
-        }
     }
 }

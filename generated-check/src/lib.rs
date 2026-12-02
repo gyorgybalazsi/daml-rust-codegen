@@ -17,3 +17,9 @@ pub mod splice_holding_v1 {
 pub mod splice_dummy_holding {
     include!("../../generated/splice_dummy_holding.rs");
 }
+
+/// Daml types named `Option`, `Box`, `Some`, `None` and `Vec`, built by a
+/// codegen unit test (no DAR has them).
+pub mod shadowing {
+    include!("../../generated/shadowing_structs.rs");
+}

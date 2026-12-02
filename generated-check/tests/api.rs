@@ -152,6 +152,15 @@ fn interface_view_from_another_package_is_not_mistaken_for_this_one() {
     event.interface_views = vec![foreign.clone(), other_version];
     assert_eq!(
         Holding::try_from_created_event(&event).unwrap_err(),
+        DecodeError::AmbiguousView {
+            package_ids: vec!["unrelated-package".to_string(), "other-version".to_string()]
+        }
+    );
+
+    // No view of this interface at all.
+    event.interface_views.clear();
+    assert_eq!(
+        Holding::try_from_created_event(&event).unwrap_err(),
         DecodeError::MissingView
     );
 
@@ -190,16 +199,24 @@ fn decode_errors_say_what_went_wrong() {
 
     let mut failed = created_event(DummyHolding::TYPE_ID.package_id);
     failed.interface_views[0].view_value = None;
-    failed.interface_views[0].view_status = Some(ledger_api::google::rpc::Status {
+    let status = ledger_api::google::rpc::Status {
         code: 9,
         message: "boom".to_string(),
         details: vec![],
-    });
+    };
+    failed.interface_views[0].view_status = Some(status.clone());
+    let err = Holding::try_from_created_event(&failed).unwrap_err();
     assert_eq!(
-        Holding::try_from_created_event(&failed).unwrap_err(),
+        err,
         DecodeError::ViewFailed {
-            code: 9,
-            message: "boom".to_string()
+            status: Some(status)
         }
     );
+    assert!(err.to_string().contains("code 9"));
+
+    // No value and no status: not reported as code 0.
+    failed.interface_views[0].view_status = None;
+    let err = Holding::try_from_created_event(&failed).unwrap_err();
+    assert_eq!(err, DecodeError::ViewFailed { status: None });
+    assert!(err.to_string().contains("no error status"));
 }

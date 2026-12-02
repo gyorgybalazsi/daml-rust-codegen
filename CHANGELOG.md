@@ -29,12 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - When the DARs contain several versions of a package, the newest version is
   generated (its fields, choices and package ID), with a warning. Before, the
-  version with the smallest package ID won.
+  version with the smallest package ID won. Commands use the package name
+  (`#name`) by default; `TypeId::identifier_with_package_id` pins the newest
+  version, which participants must have vetted.
 - Generated code writes `Option`, `Some`, `None`, `Box` and `vec!` with full
   paths, so a Daml type named `Option` or `Box` no longer breaks the build.
 - An interface view is matched by exact package ID first, and by module and
-  name only when that is unambiguous, so a same-named interface from an
-  unrelated package is no longer decoded by mistake.
+  name only when exactly one view matches; several name-only matches are
+  reported as `DecodeError::AmbiguousView`. Views carry no package name, so a
+  lone same-named view from an unrelated package is still accepted.
 - Templates and interfaces the generator can't resolve are reported with a
   warning instead of being dropped silently.
 - Generated code now compiles for real-world DARs such as the Splice token

@@ -55,6 +55,10 @@ impl TypeId {
     }
 
     /// The identifier pinned to the package ID the code was generated from.
+    ///
+    /// When the DARs held several versions of the package, that is the newest
+    /// one. A command using this identifier only works on participants that
+    /// have that version vetted; [`TypeId::identifier`] lets the ledger pick.
     pub fn identifier_with_package_id(&self) -> Identifier {
         Identifier {
             package_id: self.package_id.to_string(),
@@ -324,8 +328,17 @@ pub enum DecodeError {
     /// The event has no view for this interface: the subscription had no
     /// interface filter with views for it, or the contract doesn't implement it.
     MissingView,
-    /// The ledger failed to compute the interface view.
-    ViewFailed { code: i32, message: String },
+    /// Several views have this interface's module and entity name but none has
+    /// its package ID, so it's unclear which one is this interface's.
+    AmbiguousView {
+        /// The package IDs of the candidate views.
+        package_ids: Vec<String>,
+    },
+    /// The ledger didn't compute the interface view: the event has no view
+    /// value. `status` is the error the ledger reported, if any.
+    ViewFailed {
+        status: Option<ledger_api::google::rpc::Status>,
+    },
     /// The payload doesn't match the generated type. This happens when the
     /// contract was created with a newer version of the package that adds a
     /// variant constructor or enum value the generated code doesn't know.
@@ -347,11 +360,18 @@ impl fmt::Display for DecodeError {
             ),
             DecodeError::MissingCreateArguments => f.write_str("the event has no create arguments"),
             DecodeError::MissingView => f.write_str("the event has no view for this interface"),
-            DecodeError::ViewFailed { code, message } => {
-                write!(
-                    f,
-                    "the interface view failed to compute ({code}): {message}"
-                )
+            DecodeError::AmbiguousView { package_ids } => write!(
+                f,
+                "several views match this interface by name but none by package ID: {}",
+                package_ids.join(", ")
+            ),
+            DecodeError::ViewFailed { status: Some(s) } => write!(
+                f,
+                "the interface view failed to compute (code {}): {}",
+                s.code, s.message
+            ),
+            DecodeError::ViewFailed { status: None } => {
+                f.write_str("the event's interface view has no value and no error status")
             }
             DecodeError::Undecodable {
                 type_id,
@@ -408,13 +428,10 @@ pub trait Interface: HasTypeId {
     where
         Self: Sized,
     {
-        let view =
-            find_view(&Self::TYPE_ID, &event.interface_views).ok_or(DecodeError::MissingView)?;
+        let view = find_view(&Self::TYPE_ID, &event.interface_views)?;
         let Some(record) = view.view_value.clone() else {
-            let status = view.view_status.as_ref();
             return Err(DecodeError::ViewFailed {
-                code: status.map_or(0, |s| s.code),
-                message: status.map(|s| s.message.clone()).unwrap_or_default(),
+                status: view.view_status.clone(),
             });
         };
         let value = Value {
@@ -437,11 +454,17 @@ pub trait Interface: HasTypeId {
 /// Finds the view of the interface `type_id` among an event's views.
 ///
 /// A view with the exact package ID wins. Otherwise a view with the same
-/// module and entity name is accepted (the ledger can report another version
-/// of the interface's package), but only when exactly one view matches, so an
-/// interface of the same name from an unrelated package is never mistaken for
-/// this one.
-fn find_view<'a>(type_id: &TypeId, views: &'a [InterfaceView]) -> Option<&'a InterfaceView> {
+/// module and entity name is accepted, because the ledger can report another
+/// version of the interface's package, but only when exactly one view matches.
+///
+/// Views carry package IDs, not package names, so a lone name-only match can't
+/// be told apart from a same-named interface in an unrelated package: it is
+/// accepted, and decoding it fails with [`DecodeError::Undecodable`] if its
+/// view type differs.
+fn find_view<'a>(
+    type_id: &TypeId,
+    views: &'a [InterfaceView],
+) -> Result<&'a InterfaceView, DecodeError> {
     let id_of = |v: &'a InterfaceView| v.interface_id.as_ref();
     if let Some(exact) = views.iter().find(|v| {
         id_of(v).is_some_and(|id| {
@@ -450,16 +473,25 @@ fn find_view<'a>(type_id: &TypeId, views: &'a [InterfaceView]) -> Option<&'a Int
                 && id.entity_name == type_id.entity_name
         })
     }) {
-        return Some(exact);
+        return Ok(exact);
     }
-    let mut by_name = views.iter().filter(|v| {
-        id_of(v).is_some_and(|id| {
-            id.module_name == type_id.module_name && id.entity_name == type_id.entity_name
+    let by_name: Vec<&InterfaceView> = views
+        .iter()
+        .filter(|v| {
+            id_of(v).is_some_and(|id| {
+                id.module_name == type_id.module_name && id.entity_name == type_id.entity_name
+            })
         })
-    });
-    match (by_name.next(), by_name.next()) {
-        (Some(only), None) => Some(only),
-        _ => None,
+        .collect();
+    match by_name.as_slice() {
+        [] => Err(DecodeError::MissingView),
+        [only] => Ok(only),
+        several => Err(DecodeError::AmbiguousView {
+            package_ids: several
+                .iter()
+                .filter_map(|v| id_of(v).map(|id| id.package_id.clone()))
+                .collect(),
+        }),
     }
 }
 
