@@ -29,12 +29,57 @@ This project was split out of canton-event-graph-syncer (formerly rust-canton-to
 
 ## Usage
 
-```
-cargo run --release -- --dar path/to/model.dar -o model.rs
+There are two ways to run the codegen. Either way, **generate all the DARs a
+crate uses in one run.** Two runs that share a dependency (the Daml standard
+library, a Splice API package) each get their own copy of its types, and the
+copies are different Rust types: a `Holding` from one doesn't fit where the
+other expects one.
+
+### From a build script
+
+Generated code then stays in step with the DAR, and nothing generated is
+checked in.
+
+```toml
+[build-dependencies]
+daml-rust-codegen = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen", tag = "v0.2.0", default-features = false }
 ```
 
-Pass `--dar` more than once to generate code for several DARs into one file
-(`just codegen model.rs a.dar b.dar` does the same).
+```rust
+// build.rs
+fn main() {
+    daml_rust_codegen::Codegen::new()
+        .dar("daml/.daml/dist/my-model-1.0.0.dar")
+        .dar("daml/dars/splice-api-token-holding-v1-1.0.0.dar")
+        .build_script("daml_model.rs") // also reruns when a DAR changes
+        .expect("generating Rust code from the DARs");
+}
+```
+
+```rust
+// src/lib.rs
+pub mod model {
+    include!(concat!(env!("OUT_DIR"), "/daml_model.rs"));
+}
+```
+
+The build then needs `protoc`, like any build of this crate.
+
+### From the command line
+
+```
+cargo install --git https://github.com/gyorgybalazsi/daml-rust-codegen --tag v0.2.0 daml-rust-codegen
+daml-rust-codegen --dar model.dar --dar splice-api-token-holding-v1-1.0.0.dar -o src/model.rs
+```
+
+From a clone, `cargo run --release -- --dar ... -o model.rs` does the same, and
+`just codegen model.rs a.dar b.dar` wraps it. `just codegen-project
+path/to/daml-project model.rs` builds a Daml project (a `daml.yaml` or
+`multi-package.yaml` folder) with `dpm` and generates code for every DAR it
+built, in one run.
+
+Checking the output in suits a library crate that others use without the
+DAR; for an application, the build script keeps code and DAR from drifting.
 
 To use the output, add the runtime crate to your project. The generated code
 names no other crate: the runtime re-exports `ledger-api`, `daml-type-rep` and
@@ -45,12 +90,10 @@ names no other crate: the runtime re-exports `ledger-api`, `daml-type-rep` and
 daml-codegen-runtime = { git = "https://github.com/gyorgybalazsi/daml-rust-codegen", tag = "v0.2.0" }
 ```
 
-`v0.2.0` is the first release with the runtime crate; until it is tagged, use
-`branch = "main"`. To use those crates in your own code, import them through the runtime:
+`v0.2.0` is the first release with the runtime crate and the build-script API;
+until it is tagged, use `branch = "main"` here and above. To use those crates in your own code, import them through the runtime:
 `use daml_codegen_runtime::{daml_type_rep, ledger_api};`.
 
-and include the file, for example with `include!("model.rs");` or by
-copying it into `src/`.
 
 ## Templates, choices and interfaces
 
